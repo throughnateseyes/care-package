@@ -2,7 +2,9 @@
 
 A little care package you send as a link. A truck drives in with their name on the side, drops off a box, and when they tap it open there's a handwritten-style letter, a song, flowers, and two coupons (dinner and a movie) they can redeem by text.
 
-![The care package on a phone: the open box with five gifts, the dinner coupon, the letter, and the song](docs/preview.png)
+**[Open the demo →](https://care-package-demo.vercel.app)** Best on a phone, with the sound on.
+
+[![The care package on a phone: the open box with five gifts, the dinner coupon, the letter, and the song](docs/preview.png)](https://care-package-demo.vercel.app)
 
 Everything you'd want to change is in **one file**, [`care-package.config.ts`](care-package.config.ts): the names, every word, both songs, the letter, and the two people drawn at the dinner table. You don't need to know how to code.
 
