@@ -1,0 +1,841 @@
+"use client";
+
+import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { config, type GiftId } from "@/care-package.config";
+import { Bloom, BreathSprig, DriftingBreath } from "./Breath";
+import { BoxBody, BoxLid, DinnerGift, EnvelopeGift, FlowersGift, MusicGift, TicketsGift, Truck } from "./art";
+import { Card, DinnerCard, LetterCard, MovieCard, MusicCard } from "./cards";
+import { useJukebox } from "./useJukebox";
+import { sfx } from "./sfx";
+
+/**
+ * The care package: it arrives by truck.
+ *
+ * The order of things: one quiet line, they tap, a little truck with their
+ * name on the side drives in, the back door swings open and a box hops out
+ * toward them, the truck honks and leaves. They tap the box; the lid pops off,
+ * baby's breath spills out, and five gifts float up and settle around it.
+ * Each one opens into a card. The truck delivers on EVERY visit: remembering
+ * the box was opened and skipping to it reads as the truck being broken.
+ *
+ * Every word comes from care-package.config.ts.
+ *
+ * Positions are fractions of the STAGE — a phone-shaped column, at most 500px
+ * wide, the height of the screen — so a laptop shows the same composition as
+ * a phone, with sky either side. Choreography is motion values driven by
+ * `animate()`, awaited step by step: it reads top to bottom as a shot list.
+ */
+
+type Phase = "intro" | "deliver" | "arrived" | "opening" | "open";
+
+/**
+ * TWO COMPOSITIONS, not one stretched. A phone held upright gets the tall one:
+ * gifts in two rows above the box. Anything wider than it is tall (a laptop,
+ * a phone on its side) gets the wide one: the gifts in an arc over the box,
+ * symmetric about the middle. Every size is capped by BOTH dimensions — the
+ * first version sized from width alone, and a short laptop window pushed the
+ * top row off the screen.
+ */
+type Slot = { x: number; y: number };
+/** Once the lid is off it lies to the box's left, so the open box moves this
+ *  far right (× its size) to keep the pair, together, on the centre line. */
+const OPEN_SHIFT = 0.3;
+
+type Layout = { slots: Record<GiftId, Slot>; boxY: number; roadY: number; boxS: number; giftS: number; truckW: number };
+
+function layoutFor(W: number, H: number, wide: boolean): Layout {
+  if (wide)
+    return {
+      slots: {
+        music: { x: 0.16, y: 0.62 },
+        dinner: { x: 0.31, y: 0.43 },
+        letter: { x: 0.5, y: 0.39 },
+        movie: { x: 0.69, y: 0.43 },
+        flowers: { x: 0.84, y: 0.62 },
+      },
+      boxY: 0.76,
+      roadY: 0.55,
+      boxS: Math.min(H * 0.27, W * 0.2, 200),
+      giftS: Math.min(H * 0.21, W * 0.14, 160),
+      truckW: Math.min(W * 0.4, H * 0.6, 380),
+    };
+  return {
+    slots: {
+      // mirrored pairs: each left gift has a right twin at 1 − x, same y
+      dinner: { x: 0.26, y: 0.25 },
+      movie: { x: 0.74, y: 0.25 },
+      letter: { x: 0.5, y: 0.445 },
+      music: { x: 0.235, y: 0.575 },
+      flowers: { x: 0.765, y: 0.575 },
+    },
+    boxY: 0.75,
+    roadY: 0.52,
+    boxS: Math.min(W * 0.44, H * 0.24, 196),
+    giftS: Math.min(W * 0.3, H * 0.15, 140),
+    truckW: Math.min(W * 0.72, H * 0.42, 340),
+  };
+}
+const ORDER: GiftId[] = ["letter", "dinner", "movie", "music", "flowers"];
+const LABEL: Record<GiftId, string> = {
+  dinner: config.dinner.label,
+  movie: config.movie.label,
+  music: config.song.label,
+  letter: config.letter.label,
+  flowers: config.flowers.label,
+};
+const ART: Record<GiftId, () => React.JSX.Element> = {
+  dinner: DinnerGift,
+  movie: TicketsGift,
+  music: MusicGift,
+  letter: EnvelopeGift,
+  flowers: FlowersGift,
+};
+
+
+function useStage() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 390, h: 760, wide: false });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // which composition is decided by the WINDOW's shape (the same test as the
+    // stage's width rule in care-package.css), not the stage's
+    const read = () => setSize({ w: el.clientWidth, h: el.clientHeight, wide: window.innerWidth > window.innerHeight * 1.05 });
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return { ref, ...size };
+}
+
+const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+const buzz = (ms = 10) => {
+  try {
+    navigator.vibrate?.(ms);
+  } catch {}
+};
+
+export default function CarePackage() {
+  const stage = useStage();
+  const { w: W, h: H } = stage;
+  const L = layoutFor(W, H, stage.wide);
+  const [phase, setPhase] = useState<Phase>("intro");
+  const [instant, setInstant] = useState(false);
+  const [run, setRun] = useState(0);
+  const [card, setCard] = useState<{ id: GiftId; from: { x: number; y: number } } | null>(null);
+  const [opened, setOpened] = useState<Set<GiftId>>(new Set());
+  const [blooms, setBlooms] = useState<{ id: number; x: number; y: number }[]>([]);
+  const [flowerNote, setFlowerNote] = useState(0);
+  const reduced = useRef(false);
+
+  // One player, two songs (useSong.ts says why one): "wind of tomorrow" from
+  // their first tap, "our own summer" while the record is open.
+  const jb = useJukebox(config.background, config.song);
+
+  useEffect(() => {
+    reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }, []);
+
+  const bloomAt = useCallback((x: number, y: number) => {
+    const id = Date.now() + Math.random();
+    setBlooms((b) => [...b, { id, x, y }]);
+    window.setTimeout(() => setBlooms((b) => b.filter((i) => i.id !== id)), 7000);
+  }, []);
+
+  // Build the player straight away, so the tap that opens the package can
+  // start it without waiting on a network round trip.
+  useEffect(() => {
+    void jb.prepare();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // THE INTRO ONLY ASKS FOR THE TAP ONCE THE PLAYER CAN TAKE IT. The player
+  // says it is ready a beat before it will actually start from a tap: an
+  // early tap landed in it, did nothing, and left the intro stuck. And a tap
+  // that reaches the page instead cannot start the sound on an iPhone at all.
+  // So "tap anywhere" appears, and taps count, once the player has settled —
+  // or after 5s regardless, so a blocked YouTube never strands them (the
+  // package still opens, just without the music).
+  const [settled, setSettled] = useState(false);
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (!jb.ready) return;
+    const id = window.setTimeout(() => setSettled(true), 1200);
+    return () => window.clearTimeout(id);
+  }, [jb.ready]);
+  useEffect(() => {
+    const id = window.setTimeout(() => setWaited(true), 5000);
+    return () => window.clearTimeout(id);
+  }, []);
+  const tapReady = settled || waited;
+
+  // and if the music has not started a moment after the intro opens, ask again
+  const playingRef = useRef(jb.playing);
+  playingRef.current = jb.playing;
+  const playBgRef = useRef(jb.playBg);
+  playBgRef.current = jb.playBg;
+
+  const begin = useCallback(() => {
+    if (phase !== "intro") return;
+    sfx.unlock();
+    if (!jb.playing) jb.playBg();
+    for (const ms of [1500, 4000]) window.setTimeout(() => !playingRef.current && playBgRef.current(), ms);
+    if (reduced.current) {
+      setInstant(true);
+      setPhase("open");
+    } else {
+      setPhase("deliver");
+    }
+  }, [phase, jb]);
+
+  // ON iOS THE FIRST TAP LANDS IN THE PLAYER ITSELF, not on our button: until
+  // it has played once, its iframe covers the intro (see placeAt), because iOS
+  // will not start a cross-origin player from a tap on the page around it. So
+  // the intro also opens when the player starts, or when focus moves into it.
+  const beginRef = useRef(begin);
+  beginRef.current = begin;
+  useEffect(() => {
+    if (phase === "intro" && jb.playing) beginRef.current();
+  }, [phase, jb.playing]);
+  useEffect(() => {
+    if (phase !== "intro") return;
+    const onBlur = () =>
+      window.setTimeout(() => {
+        if (document.activeElement?.tagName === "IFRAME") beginRef.current();
+      }, 0);
+    window.addEventListener("blur", onBlur);
+    return () => window.removeEventListener("blur", onBlur);
+  }, [phase]);
+
+  const replay = useCallback(() => {
+    setCard(null);
+    setInstant(false);
+    setRun((r) => r + 1);
+    setPhase("deliver");
+  }, []);
+
+  const openGift = useCallback(
+    (id: GiftId, el: HTMLElement) => {
+      const r = el.getBoundingClientRect();
+      const from = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      buzz(8);
+      if (id === "flowers") {
+        sfx.sparkle();
+        bloomAt(from.x, from.y);
+        setFlowerNote((n) => n + 1);
+      } else {
+        // the record starts the moment they pick it up; no play button
+        if (id === "music") jb.playSong();
+        sfx.open();
+        setCard({ id, from });
+      }
+      setOpened((s) => new Set(s).add(id));
+    },
+    [bloomAt, jb],
+  );
+
+  const closeCard = useCallback(() => {
+    // "our own summer" belongs to its card: closing it hands back to the
+    // first song, from where that one left off
+    if (card?.id === "music") jb.playBg();
+    setCard(null);
+  }, [card, jb]);
+
+  // where the player sits: over the intro, over the record sleeve while its
+  // song is not playing, or parked
+  const [sleeveEl, setSleeveEl] = useState<HTMLElement | null>(null);
+  const place = phase === "intro" && settled && !jb.started ? "intro" : sleeveEl && !jb.songOn ? "sleeve" : "park";
+  usePlacement(jb.holder, place, sleeveEl);
+
+  return (
+    <main className="cp-root" data-card={card ? card.id : undefined}>
+      <div className="cp-sky" aria-hidden />
+      <div className="cp-clouds" aria-hidden>
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="cp-grain" aria-hidden />
+      <DriftingBreath />
+
+      <div className="cp-stage" ref={stage.ref}>
+        <Title phase={phase} ready={tapReady} onBegin={begin} />
+
+        <Delivery
+          key={run}
+          W={W}
+          H={H}
+          L={L}
+          phase={phase}
+          instant={instant}
+          setPhase={setPhase}
+          onOpened={bloomAt}
+        />
+
+        {phase === "open" &&
+          ORDER.map((id, i) => (
+            <Gift
+              key={`${run}-${id}`}
+              id={id}
+              i={i}
+              W={W}
+              H={H}
+              L={L}
+              instant={instant}
+              opened={opened.has(id)}
+              onOpen={openGift}
+              note={id === "flowers" ? flowerNote : 0}
+            />
+          ))}
+
+        <AnimatePresence>
+          {phase === "open" && (
+            <motion.button
+              type="button"
+              className="cp-replay cp-hand"
+              onClick={replay}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { delay: instant ? 1.2 : 3.2, duration: 0.8 } }}
+              exit={{ opacity: 0 }}
+            >
+              {config.box.replay} ↺
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {blooms.map((b) => (
+        <Bloom key={b.id} {...b} />
+      ))}
+
+      <AnimatePresence>
+        {card && (
+          <Card key={card.id} label={LABEL[card.id]} from={card.from} onClose={closeCard} wide={card.id === "dinner" || card.id === "letter"}>
+            {card.id === "dinner" && <DinnerCard />}
+            {card.id === "movie" && <MovieCard />}
+            {card.id === "music" && <MusicCard song={jb.songView} dock={setSleeveEl} />}
+            {card.id === "letter" && <LetterCard />}
+          </Card>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {phase !== "intro" && (
+          <motion.button
+            type="button"
+            className="cp-sound"
+            data-on={jb.playing && !jb.muted}
+            onClick={jb.playing ? jb.toggleMute : jb.playBg}
+            aria-label={jb.playing && !jb.muted ? "mute the music" : "play the music"}
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1, transition: { delay: 0.8 } }}
+            exit={{ opacity: 0 }}
+          >
+            <svg viewBox="0 0 20 20" aria-hidden>
+              <path d="M8 14.5 V4.5 L15 3 V13" stroke="currentColor" strokeWidth={1.6} fill="none" strokeLinejoin="round" />
+              <ellipse cx={6.2} cy={14.6} rx={2.2} ry={1.7} fill="currentColor" />
+              <ellipse cx={13.2} cy={13.1} rx={2.2} ry={1.7} fill="currentColor" />
+              <path className="cp-sound-off" d="M3 3 L17 17" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" />
+            </svg>
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+      <div className="cp-yt" ref={jb.holder} aria-hidden />
+    </main>
+  );
+}
+
+/**
+ * Puts the player where it needs to be, by writing its style directly — never
+ * through React state. The first version set state on every animation frame
+ * while it followed a bobbing gift, which re-rendered the whole page sixty
+ * times a second for as long as the box was open; that was most of the lag.
+ *
+ *  - intro: over the whole screen, 120px past it at both ends so YouTube's
+ *    title bar and links sit off-screen; what is under their finger is the
+ *    video, and a tap there plays it.
+ *  - sleeve: over the record sleeve, followed each frame while the card is
+ *    open (it springs in, and it can scroll), at least 200×200.
+ *  - park: out of the way.
+ */
+function usePlacement(holder: React.RefObject<HTMLDivElement | null>, place: "intro" | "sleeve" | "park", sleeve: HTMLElement | null) {
+  useEffect(() => {
+    const h = holder.current;
+    if (!h) return;
+    const set = (s: Partial<CSSStyleDeclaration>) => Object.assign(h.style, s);
+    if (place === "intro") {
+      set({ left: "0px", top: "-120px", width: "100vw", height: "calc(100dvh + 240px)", opacity: "0.004", pointerEvents: "auto", zIndex: "26" });
+      return;
+    }
+    if (place === "park" || !sleeve) {
+      set({ left: "0px", top: "0px", width: "200px", height: "200px", opacity: "0", pointerEvents: "none", zIndex: "-1" });
+      return;
+    }
+    set({ opacity: "0.004", pointerEvents: "auto", zIndex: "80" });
+    let raf = 0;
+    let last = "";
+    const tick = () => {
+      const r = sleeve.getBoundingClientRect();
+      const k = `${r.left | 0},${r.top | 0},${r.width | 0}`;
+      if (k !== last) {
+        last = k;
+        set({ left: `${r.left}px`, top: `${r.top}px`, width: `${Math.max(200, r.width)}px`, height: `${Math.max(200, r.height)}px` });
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [holder, place, sleeve]);
+}
+
+/* ---------------------------------------------------------------- title */
+
+/**
+ * Two things, never at once. Before the tap: one quiet line saying something
+ * is coming. The name is NOT here — the truck brings it, painted on its side,
+ * and only once the truck has driven off does the name write itself across
+ * the top of the page, where it stays. Saying it twice in the first ten
+ * seconds made both of them smaller.
+ */
+function Title({ phase, ready, onBegin }: { phase: Phase; ready: boolean; onBegin: () => void }) {
+  const intro = phase === "intro";
+  const header = phase === "arrived" || phase === "opening" || phase === "open";
+  return (
+    <>
+      <AnimatePresence>
+        {intro && (
+          <motion.button
+            type="button"
+            className="cp-begin"
+            onClick={() => ready && onBegin()}
+            exit={{ opacity: 0, transition: { duration: 0.35 } }}
+            aria-label="open your care package"
+          >
+            <BreathSprig seed={31} height={96} lean={-0.15} grow delay={0.4} className="cp-begin-sprig" />
+            <span className="cp-hand cp-begin-line">{config.intro.line}</span>
+            {ready && <span className="cp-hand cp-begin-label">{config.intro.tap}</span>}
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+      {header && (
+        <header className="cp-header">
+          <div className="cp-title">
+            <BreathSprig seed={31} height={80} lean={-0.5} grow delay={0.7} className="cp-title-sprig l" />
+            <h1 className="cp-title-word">{config.box.title}</h1>
+            <BreathSprig seed={44} height={70} lean={0.55} grow delay={0.95} className="cp-title-sprig r" />
+          </div>
+          <AnimatePresence>
+            {phase === "open" && (
+              <motion.p className="cp-hand cp-subhead" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: 1.1, duration: 0.8 } }}>
+                {config.box.afterOpen}
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </header>
+      )}
+    </>
+  );
+}
+
+/* ------------------------------------------------------------- delivery */
+
+/**
+ * The truck and the box. One component, because the box is IN the truck
+ * until it isn't: it starts behind the cargo wall at the rear, slides out the
+ * open door, hops down to the road, then hops forward toward the viewer — growing as
+ * it comes closer — and lands where it will be opened.
+ */
+function Delivery({
+  W,
+  H,
+  L,
+  phase,
+  instant,
+  setPhase,
+  onOpened,
+}: {
+  W: number;
+  H: number;
+  L: Layout;
+  phase: Phase;
+  instant: boolean;
+  setPhase: (p: Phase) => void;
+  onOpened: (x: number, y: number) => void;
+}) {
+  const truckW = L.truckW;
+  const truckH = (truckW * 190) / 370;
+  const vb = (x: number) => ((x + 40) / 370) * truckW; // truck viewBox x → px from its left
+  const truckY = H * L.roadY - (truckH * 179) / 190;
+  // it parks with its back door a third of the way in, so the box has room
+  // to hop down on the left without leaving the screen
+  const stopX = W * 0.32 - vb(8);
+
+  const boxS = L.boxS;
+  const boxX = W / 2;
+  const boxY = H * L.boxY;
+
+  // The stage is a phone-width column; on a laptop there is sky either side
+  // of it. The truck has to start and finish beyond the WINDOW's edges, not
+  // the column's, or it waits in plain view on a wide screen.
+  const side = () => Math.max(0, (window.innerWidth - W) / 2);
+  const tx = useMotionValue(-9999);
+  const bx = useMotionValue(boxX);
+  const by = useMotionValue(boxY);
+  const bs = useMotionValue(1);
+  const lx = useMotionValue(0);
+  const ly = useMotionValue(0);
+  const lr = useMotionValue(0);
+  const glow = useMotionValue(0);
+
+  const truckRef = useRef<HTMLDivElement>(null);
+  const artRef = useRef<HTMLDivElement>(null);
+  const [truckOn, setTruckOn] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [braking, setBraking] = useState(false);
+  const [doorOpen, setDoorOpen] = useState(false);
+  const [boxFront, setBoxFront] = useState(true);
+  const [boxShown, setBoxShown] = useState(instant);
+  const [open, setOpen] = useState(instant);
+  const [honk, setHonk] = useState(false);
+  const [puff, setPuff] = useState(0);
+  const alive = useRef(true);
+
+  // the wheels roll exactly as far as the truck travels
+  useEffect(() => {
+    const r = (19 / 370) * truckW;
+    return tx.on("change", (v) => {
+      const deg = ((v / r) * 180) / Math.PI;
+      truckRef.current?.querySelectorAll<SVGGElement>(".cp-wheel").forEach((el) => (el.style.transform = `rotate(${deg}deg)`));
+    });
+  }, [tx, truckW]);
+
+  const squash = useCallback(async (hard = 1) => {
+    const el = artRef.current;
+    if (!el) return;
+    await animate(
+      el,
+      { scaleY: [1, 1 - 0.2 * hard, 1 + 0.07 * hard, 1], scaleX: [1, 1 + 0.14 * hard, 1 - 0.04 * hard, 1] },
+      { duration: 0.42, ease: "easeOut" },
+    );
+  }, []);
+
+  // the delivery, as a shot list
+  useEffect(() => {
+    alive.current = true;
+    if (instant) {
+      bx.set(boxX + boxS * OPEN_SHIFT);
+      by.set(boxY);
+      lx.set(-boxS * 0.66);
+      ly.set(boxS * 0.47);
+      lr.set(-9);
+      glow.set(0.55);
+      setBoxShown(true);
+      setOpen(true);
+      return;
+    }
+    if (phase !== "deliver") return;
+    const go = async () => {
+      const inX = tx.get();
+      void inX;
+      // 1. the truck rolls in and brakes
+      const from = -side() - truckW - 30;
+      tx.set(from);
+      setTruckOn(true);
+      setMoving(true);
+      await animate(tx, stopX, { duration: 1.6 + (stopX - from) / 1400, ease: [0.18, 0.7, 0.28, 1] });
+      if (!alive.current) return;
+      setMoving(false);
+      setBraking(true);
+      await wait(420);
+      // 2. the back door swings open
+      setDoorOpen(true);
+      sfx.thunk();
+      await wait(380);
+      if (!alive.current) return;
+      // 3. the box slides out of the back…
+      const cargoH = (126 / 190) * truckH;
+      const s0 = (cargoH * 0.78) / (boxS * 0.56);
+      const startX = stopX + vb(70);
+      const startY = truckY + (82 / 190) * truckH;
+      const rearX = stopX + vb(8) - boxS * s0 * 0.42;
+      bx.set(startX);
+      by.set(startY);
+      bs.set(s0);
+      setBoxFront(false);
+      setBoxShown(true);
+      await animate(bx, rearX, { duration: 0.5, ease: [0.5, 0, 0.9, 0.6] });
+      if (!alive.current) return;
+      // 4. …hops down to the road…
+      setBoxFront(true);
+      const s1 = s0 * 1.1;
+      const x1 = rearX - W * 0.025;
+      const y1 = H * L.roadY + 8 - boxS * s1 * 0.44 + boxS * s1 * 0.0;
+      await Promise.all([
+        animate(bx, x1, { duration: 0.5, ease: "linear" }),
+        animate(by, [startY, startY - 34, y1], { duration: 0.5, times: [0, 0.38, 1], ease: ["easeOut", "easeIn"] }),
+        animate(bs, s1, { duration: 0.5 }),
+      ]);
+      sfx.thud(0.6);
+      buzz(8);
+      setDoorOpen(false);
+      await squash(0.8);
+      if (!alive.current) return;
+      // 5. …and hops forward to them, getting bigger as it comes
+      setHonk(true);
+      sfx.honk();
+      await Promise.all([
+        animate(bx, boxX, { duration: 0.78, ease: [0.3, 0, 0.5, 1] }),
+        animate(by, [y1, Math.min(y1, boxY) - H * 0.11, boxY], { duration: 0.78, times: [0, 0.42, 1], ease: ["easeOut", "easeIn"] }),
+        animate(bs, 1, { duration: 0.78, ease: "easeInOut" }),
+      ]);
+      sfx.thud(1);
+      buzz(14);
+      setPuff((p) => p + 1);
+      void squash(1.15);
+      await wait(380);
+      if (!alive.current) return;
+      // 6. the truck leaves
+      setBraking(false);
+      setMoving(true);
+      const to = W + side() + 40;
+      await animate(tx, to, { duration: 1.1 + (to - stopX) / 1400, ease: [0.5, 0, 0.9, 0.5] });
+      setMoving(false);
+      setHonk(false);
+      setTruckOn(false);
+      if (alive.current) setPhase("arrived");
+    };
+    void go();
+    return () => {
+      alive.current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase === "deliver", instant]);
+
+  const openBox = useCallback(async () => {
+    if (phase !== "arrived") return;
+    setPhase("opening");
+    sfx.unlock();
+    buzz(10);
+    const el = artRef.current;
+    if (el) await animate(el, { rotate: [0, -5, 5, -4, 3, -1, 0] }, { duration: 0.55, ease: "easeInOut" });
+    // the lid pops, turns over in the air, and lands against the box
+    sfx.pop();
+    buzz(16);
+    setOpen(true);
+    animate(glow, [0, 1, 0.55], { duration: 1.6, times: [0, 0.25, 1] });
+    const r = el?.getBoundingClientRect();
+    if (r) onOpened(r.left + r.width / 2, r.top + r.height * 0.4);
+    await Promise.all([
+      animate(bx, boxX + boxS * OPEN_SHIFT, { duration: 0.95, ease: [0.3, 0, 0.3, 1] }),
+      animate(lx, [0, -boxS * 0.2, -boxS * 0.66], { duration: 0.95, times: [0, 0.4, 1], ease: ["easeOut", "easeIn"] }),
+      animate(ly, [0, -boxS * 0.95, boxS * 0.47], { duration: 0.95, times: [0, 0.4, 1], ease: ["easeOut", "easeIn"] }),
+      animate(lr, [0, -38, -9], { duration: 0.95, times: [0, 0.5, 1], ease: "easeOut" }),
+    ]);
+    sfx.thud(0.5);
+    sfx.sparkle();
+    setPhase("open");
+  }, [phase, setPhase, bx, lx, ly, lr, glow, boxX, boxS, onOpened]);
+
+  // a resize or a turned phone after the box has landed: put it back where
+  // the new layout says it goes (mid-animation, the shot list owns it)
+  useEffect(() => {
+    if (phase === "arrived") {
+      bx.set(boxX);
+      by.set(boxY);
+      bs.set(1);
+    } else if (phase === "open") {
+      bx.set(boxX + boxS * OPEN_SHIFT);
+      by.set(boxY);
+      lx.set(-boxS * 0.66);
+      ly.set(boxS * 0.47);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boxX, boxY, boxS]);
+
+  const visible = phase !== "intro";
+
+  return (
+    <div className="cp-delivery" data-visible={visible}>
+      {/* the road: only a soft line of shade, where the truck's shadow lives */}
+      {truckOn && <motion.div className="cp-truck-shadow" style={{ x: tx, top: H * L.roadY - 6, width: truckW * 0.82, left: truckW * 0.12 }} aria-hidden />}
+      {truckOn && (
+        <motion.div
+          ref={truckRef}
+          className="cp-truck"
+          data-moving={moving}
+          data-braking={braking}
+          style={{ x: tx, top: truckY, width: truckW, zIndex: 3 }}
+          aria-hidden
+        >
+          <Truck doorOpen={doorOpen} />
+          <AnimatePresence>
+            {honk && (
+              <motion.span
+                className="cp-honk cp-hand"
+                initial={{ opacity: 0, y: 8, scale: 0.8, rotate: -6 }}
+                animate={{ opacity: 1, y: 0, scale: 1, rotate: -4 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ type: "spring", stiffness: 400, damping: 18 }}
+              >
+                {config.truck.honk}
+              </motion.span>
+            )}
+          </AnimatePresence>
+          {moving && (
+            <span className="cp-exhaust" aria-hidden>
+              <i />
+              <i />
+              <i />
+            </span>
+          )}
+        </motion.div>
+      )}
+
+      <motion.div
+        className="cp-box"
+        style={{
+          x: bx,
+          y: by,
+          scale: bs,
+          width: boxS,
+          height: boxS,
+          marginLeft: -boxS / 2,
+          marginTop: -boxS / 2,
+          zIndex: boxFront ? 4 : 2,
+          opacity: boxShown ? 1 : 0,
+        }}
+      >
+        <div className="cp-box-shadow" aria-hidden />
+        <motion.div className="cp-box-lid-shadow" style={{ x: lx, opacity: open ? 1 : 0 }} aria-hidden />
+        <div ref={artRef} className="cp-box-art">
+          <motion.div className="cp-box-glow" style={{ opacity: glow }} aria-hidden />
+          <BoxBody open={open} />
+        </div>
+        <motion.div className="cp-box-lid" style={{ x: lx, y: ly, rotate: lr }}>
+          <BoxLid />
+        </motion.div>
+        {puff > 0 && (
+          <span key={puff} className="cp-dust" aria-hidden>
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+        )}
+        <button
+          type="button"
+          className="cp-box-hit"
+          onClick={openBox}
+          disabled={phase !== "arrived"}
+          aria-label="open the box"
+          data-wiggle={phase === "arrived"}
+        />
+      </motion.div>
+
+      <AnimatePresence>
+        {phase === "arrived" && (
+          <motion.p
+            className="cp-hand cp-open-hint"
+            style={{ top: boxY + boxS * 0.5 + 8 }}
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0, transition: { delay: 0.3 } }}
+            exit={{ opacity: 0 }}
+          >
+            {config.box.openIt}
+          </motion.p>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------- gift */
+
+function Gift({
+  id,
+  i,
+  W,
+  H,
+  L,
+  instant,
+  opened,
+  onOpen,
+  note,
+}: {
+  id: GiftId;
+  i: number;
+  W: number;
+  H: number;
+  L: Layout;
+  instant: boolean;
+  opened: boolean;
+  onOpen: (id: GiftId, el: HTMLElement) => void;
+  note: number;
+}) {
+  const size = L.giftS;
+  const slot = L.slots[id];
+  const sx = slot.x * W;
+  const sy = slot.y * H;
+  // where it comes from: the mouth of the box
+  // The flight out of the box is worked out ONCE, when the gift appears. If
+  // it were recomputed every render, a resize (or iOS's toolbar moving) would
+  // hand framer new keyframes and every gift would fly out of the box again.
+  const [{ dx, dy, rise }] = useState(() => ({
+    dx: W / 2 + L.boxS * OPEN_SHIFT - sx,
+    dy: H * L.boxY - L.boxS * 0.12 - sy,
+    rise: H * 0.07,
+  }));
+  const Art = ART[id];
+  const Tag = "button";
+
+  return (
+    <motion.div
+      className="cp-gift"
+      style={{ left: sx, top: sy, width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2 }}
+      initial={instant ? { opacity: 0, y: 14, scale: 0.92 } : { x: dx, y: dy, scale: 0.18, opacity: 0, rotate: 0 }}
+      animate={
+        instant
+          ? { opacity: 1, y: 0, scale: 1 }
+          : { x: [dx, dx * 0.55, 0], y: [dy, dy * 0.28 - rise, 0], scale: [0.18, 0.9, 1], opacity: [0, 1, 1], rotate: [0, i % 2 ? 8 : -8, 0] }
+      }
+      transition={
+        instant
+          ? { delay: 0.25 + i * 0.09, duration: 0.6, ease: [0.22, 0.8, 0.2, 1] }
+          : { delay: 0.05 + i * 0.16, duration: 1.05, times: [0, 0.45, 1], ease: ["easeOut", [0.25, 0.7, 0.35, 1.18]] }
+      }
+    >
+      <div className="cp-gift-shadow" style={{ animationDelay: `${-i * 0.9}s` }} aria-hidden />
+      <Tag type="button" className="cp-gift-btn" data-gift={id} style={{ animationDelay: `${-i * 0.9}s` }} onClick={(e) => onOpen(id, e.currentTarget)} aria-label={LABEL[id]}>
+        <Art />
+        {opened && id !== "flowers" && (
+          <motion.span
+            className="cp-gift-heart"
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 500, damping: 14 }}
+            aria-hidden
+          >
+            ♥
+          </motion.span>
+        )}
+      </Tag>
+      <AnimatePresence>
+        {note > 0 && (
+          <motion.span
+            key={note}
+            className="cp-hand cp-flower-note"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: [0, 1, 1, 0], y: [6, 0, 0, -6] }}
+            transition={{ duration: 3.2, times: [0, 0.12, 0.8, 1] }}
+          >
+            {config.flowers.note}
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+}
