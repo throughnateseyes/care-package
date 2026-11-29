@@ -64,7 +64,7 @@ export function truckBody(name: string, doorOpen: boolean): Draw {
     pen.line(glass, { closed: true });
 
     // the name, painted on the side
-    pen.text(name, 111, 86, { font: "script", size: 40, color: INK.rose, fit: 172, a: 0.95 });
+    pen.text(name, 111, 81, { italic: false, weight: 600, size: 31, color: INK.rose, fit: 168, a: 0.95 });
 
     // fittings
     pen.line([[224, 96], [224, 147]], { a: 0.5, w: 0.9 });
@@ -243,7 +243,7 @@ export const giftDinner: Draw = (pen) => {
   pen.paper(tag, poly);
   pen.wash(tag, INK.blush, { a: 0.55, miss: 0.6, ...poly });
   pen.line(tag, { closed: true, straight: true });
-  pen.text("for 2", 97.5, 25, { size: 8, rotate: 12, color: INK.graphite });
+  pen.text("for 2", 97.5, 25, { size: 8.6, rotate: 12, color: INK.graphite });
 };
 
 function ticketPts(x: number, y: number, w: number, h: number, nx: number, r = 3.6): P[] {
@@ -281,9 +281,9 @@ export const giftTickets: Draw = (pen) => {
   });
   pen.line(B(star), { closed: true, straight: true, w: 1, wobble: 0.2 });
   const [tx, ty] = B([[78, 72]])[0];
-  pen.text("admit", tx, ty, { size: 13, rotate: 7 });
+  pen.text("admit", tx, ty, { size: 12.5, rotate: 7 });
   const [ux, uy] = B([[78, 86]])[0];
-  pen.text("one", ux, uy, { size: 13, rotate: 7 });
+  pen.text("one", ux, uy, { size: 12.5, rotate: 7 });
 };
 
 /** A summer evening for the record sleeve: the sun going into the sea. `m`
@@ -327,9 +327,9 @@ export function sleeve(title: string, artist: string): Draw {
   return (pen) => {
     pen.paper(box(1, 1, 98, 98, 1), { raw: true });
     evening(pen, (x, y) => [x, y]);
-    pen.line(box(1.5, 1.5, 97, 97, 1), { closed: true, straight: true, w: 1 });
-    pen.text(title, 8, 17, { font: "serif", size: 11, align: "left", fit: 84, a: 0.9 });
-    pen.text(artist, 8.3, 26, { size: 6.4, align: "left", fit: 84, a: 0.7 });
+    pen.line(box(1.5, 1.5, 97, 97, 1), { closed: true, straight: true, w: 0.6 });
+    pen.text(title, 8, 17, { italic: false, weight: 500, size: 10.5, align: "left", fit: 84, a: 0.92 });
+    pen.text(artist, 8.2, 25.5, { size: 6.6, align: "left", fit: 84, a: 0.75 });
   };
 }
 
@@ -465,7 +465,7 @@ export function backdrop(w: number, h: number): Draw {
     const n = Math.max(8, Math.round(w / 60));
     const edge = (base: number, amp: number): P[] => Array.from({ length: n + 1 }, (_, i) => [w + 30 - ((w + 60) * i) / n, h * base + (r() - 0.5) * h * amp] as P);
     // one pass of a loaded brush across the top; where it stopped, it dried
-    pen.wash([[-30, -30], [w + 30, -30], ...edge(0.36, 0.02)], INK.sky, { a: 0.4, miss: 0 });
+    pen.wash([[-30, -30], [w + 30, -30], ...edge(0.36, 0.02)], "#a6c1ee", { a: 0.4, miss: 0 });
   };
 }
 
@@ -563,7 +563,7 @@ export function dinner(t: Table, reserved: string): Draw {
     pen.paper(card, poly);
     pen.line(card, { closed: true, straight: true, w: 1 });
     pen.wash([[149, 172], [191, 172], [194, 176], [147, 176]], INK.shade, { a: 0.3, ...poly });
-    pen.text(reserved, 170, 171, { size: 8.4, fit: 34 });
+    pen.text(reserved, 170, 170.6, { size: 8, fit: 34 });
 
     // the candle
     pen.wash(oval(170, 154.5, 10, 3), INK.ochre, { a: 0.75, raw: true, miss: 0.3 });

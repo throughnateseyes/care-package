@@ -15,7 +15,7 @@ import { sfx } from "./sfx";
  * The order of things: one quiet line, they tap, a little truck with their
  * name on the side drives in, the back door swings open and a box hops out
  * toward them, the truck honks and leaves. They tap the box; the lid pops off,
- * baby's breath spills out, and five gifts float up and settle around it.
+ * petals spill out, and five gifts float up and settle around it.
  * Each one opens into a card. The truck delivers on EVERY visit: remembering
  * the box was opened and skipping to it reads as the truck being broken.
  *

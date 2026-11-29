@@ -42,6 +42,7 @@ export function Card({ label, from, onClose, children, wide }: { label: string; 
   const ref = useRef<HTMLDivElement>(null);
   const [o, setO] = useState({ x: 0, y: 0 });
   const drag = useDragControls();
+  const pressedOutside = useRef(false);
 
   useLayoutEffect(() => {
     setO({ x: from.x - window.innerWidth / 2, y: from.y - window.innerHeight / 2 });
@@ -55,7 +56,17 @@ export function Card({ label, from, onClose, children, wide }: { label: string; 
   }, [onClose]);
 
   return (
-    <motion.div className="cp-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.28 } }} onClick={onClose}>
+    <motion.div
+      className="cp-overlay"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.28 } }}
+      // Only a press that BEGAN outside the card closes it. A drag that starts
+      // inside (tearing a stub) and is let go outside also ends in a click on
+      // this layer, and must not.
+      onPointerDown={(e) => (pressedOutside.current = e.target === e.currentTarget)}
+      onClick={(e) => e.target === e.currentTarget && pressedOutside.current && onClose()}
+    >
       <motion.div
         ref={ref}
         role="dialog"
@@ -141,7 +152,7 @@ function Ticket({ seat, no, tint, stub, onTorn }: { seat: string; no: string; ti
     <div className="cp-ticket" data-torn={torn}>
       <div className="cp-ticket-main">
         <Drawing draw={main} vb={D.TICKET_MAIN_VB} seed={15 + +no} />
-        <div className="cp-ticket-ink cp-hand">
+        <div className="cp-ticket-ink">
           <div className="cp-ticket-top">
             <span>{c.cinema}</span>
             <span>admit one</span>
@@ -161,7 +172,7 @@ function Ticket({ seat, no, tint, stub, onTorn }: { seat: string; no: string; ti
           </div>
         </div>
         {torn && (
-          <motion.span className="cp-ticket-stamp cp-hand" initial={{ scale: 1.6, opacity: 0, rotate: -18 }} animate={{ scale: 1, opacity: 1, rotate: -11 }} transition={{ type: "spring", stiffness: 500, damping: 18, delay: 0.1 }}>
+          <motion.span className="cp-ticket-stamp" initial={{ scale: 1.6, opacity: 0, rotate: -18 }} animate={{ scale: 1, opacity: 1, rotate: -11 }} transition={{ type: "spring", stiffness: 500, damping: 18, delay: 0.1 }}>
             redeemed
           </motion.span>
         )}
@@ -183,7 +194,7 @@ function Ticket({ seat, no, tint, stub, onTorn }: { seat: string; no: string; ti
         }}
       >
         <Drawing draw={stubDraw} vb={D.TICKET_STUB_VB} seed={25 + +no} />
-        <div className="cp-ticket-ink cp-hand">
+        <div className="cp-ticket-ink">
           <span className="cp-stub-label">no.</span>
           <span className="cp-stub-big">{no}</span>
           <span className="cp-stub-label">no expiry</span>
@@ -301,7 +312,8 @@ export function MusicCard({ song, dock }: { song: Song; dock: (el: HTMLElement |
         </button>
         <div className="cp-track">
           <div className="cp-track-name">
-            {c.title} <span>· {c.artist}</span>
+            {c.title}
+            <span>{c.artist}</span>
           </div>
           <div className="cp-bar">
             <i style={{ width: `${pct}%` }} />

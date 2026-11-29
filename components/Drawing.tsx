@@ -73,15 +73,14 @@ function tooth(cell: number, strength: number, seed: number) {
   return t;
 }
 
-let faces: { script: string; hand: string; serif: string } | null = null;
+let faces: { serif: string } | null = null;
 let facesLoaded: Promise<unknown> | null = null;
-/** The page's fonts, by the names next/font gave them, read off the element. */
+/** The page's typeface, by the name next/font gave it, read off the element. */
 function fontsFor(el: HTMLElement) {
   if (!faces) {
-    const cs = getComputedStyle(el);
-    const get = (v: string, fallback: string) => cs.getPropertyValue(v).trim() || fallback;
-    faces = { script: get("--font-cp-script", "cursive"), hand: get("--font-cp-hand", "cursive"), serif: get("--font-cp-serif", "serif") };
-    facesLoaded = Promise.all(Object.values(faces).map((f) => document.fonts.load(`20px ${f}`).catch(() => null)));
+    const serif = getComputedStyle(el).getPropertyValue("--font-cp-serif").trim() || "serif";
+    faces = { serif };
+    facesLoaded = Promise.all(["italic 400", "500", "600"].map((cut) => document.fonts.load(`${cut} 20px ${serif}`).catch(() => null)));
   }
   return faces;
 }

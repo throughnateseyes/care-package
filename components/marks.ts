@@ -214,12 +214,13 @@ export type WashOpts = {
   raw?: boolean;
 };
 
-type Fonts = { script: string; hand: string; serif: string };
+/** The page's one typeface, as a CSS font-family. */
+type Fonts = { serif: string };
 
 export class Pen {
   /** how much of the drawing exists, 0..1 */
   progress = 1;
-  fonts: Fonts = { script: "cursive", hand: "cursive", serif: "serif" };
+  fonts: Fonts = { serif: "serif" };
   private n = 0; // marks made so far: seeds each one
   private clock = 0; // time spent so far, in the drawing's own seconds
   private total = 0; // 0 while measuring
@@ -411,19 +412,21 @@ export class Pen {
     this.wash(pts, color, { a, miss: r * 0.12 });
   }
 
-  /** Hand lettering. Canvas only: where there are no fonts, it is left out. */
-  text(s: string, x: number, y: number, o: { font?: keyof Fonts; size?: number; color?: string; a?: number; rotate?: number; align?: "left" | "center" | "right"; fit?: number } = {}) {
+  /** Lettering, in the page's serif: italic unless told otherwise. Canvas
+   *  only: where there are no fonts, it is left out. */
+  text(s: string, x: number, y: number, o: { italic?: boolean; weight?: number; size?: number; color?: string; a?: number; rotate?: number; align?: "left" | "center" | "right"; fit?: number } = {}) {
     const t = this.turnFor(0.12 + s.length * 0.035);
     const c = this.lines;
     if (t <= 0 || !c.fillText || !c.translate || !c.rotate || !c.measureText) return;
     let size = o.size ?? 12;
     c.save();
-    c.font = `${size}px ${this.fonts[o.font ?? "hand"]}`;
+    const face = () => `${o.italic === false ? "" : "italic "}${o.weight ?? 400} ${size}px ${this.fonts.serif}`;
+    c.font = face();
     if (o.fit) {
       const w = c.measureText(s).width;
       if (w > o.fit) {
         size *= o.fit / w;
-        c.font = `${size}px ${this.fonts[o.font ?? "hand"]}`;
+        c.font = face();
       }
     }
     c.textAlign = o.align ?? "center";

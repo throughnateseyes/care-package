@@ -47,11 +47,11 @@ export function Shadow({ seed = 30, long = false }: { seed?: number; long?: bool
 
 export function BoxBody({ open }: { open: boolean }) {
   const draw = useMemo(() => D.boxBody(open), [open]);
-  return <Drawing draw={draw} vb={D.BOX_VB} seed={22} className="cp-box-svg" />;
+  return <Drawing draw={draw} vb={D.BOX_VB} seed={22} />;
 }
 
 export function BoxLid() {
-  return <Drawing draw={D.boxLid} vb={D.BOX_VB} seed={23} className="cp-box-svg" />;
+  return <Drawing draw={D.boxLid} vb={D.BOX_VB} seed={23} />;
 }
 
 /* -------------------------------------------------------------- the gifts */

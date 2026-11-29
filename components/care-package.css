@@ -8,11 +8,11 @@
  * (the variables on `.cp-root` just below); keep them in step with that
  * palette if you change it.
  *
- * Faces (loaded in app/page.tsx):
- *   --font-cp-script  Send Flowers        the name, on the truck and then the title
- *   --font-cp-hand    Nothing You Could Do  everything that's "handwritten"
- *   --font-cp-serif   Instrument Serif    card titles, the record sleeve
- *   --font-geist-sans                     the small print on the tickets
+ * ONE TYPEFACE, Newsreader (loaded in app/page.tsx as --font-cp-serif), set
+ * the way a picture book is: roman for titles and reading, small caps for
+ * labels, and italic (.cp-hand) for anything said as an aside, and for the
+ * letter. No script and no handwriting font: they were tried, and read as
+ * decoration rather than as a voice.
  */
 
 .cp-root {
@@ -29,7 +29,7 @@
   /* the sheet everything is painted on (INK.paper, a shade deeper so a card,
      a fresh sheet, lifts off it) */
   background: #f7f0e4;
-  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-cp-serif), Georgia, "Times New Roman", serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
@@ -59,7 +59,7 @@
 }
 
 .cp-root .cp-hand {
-  font-family: var(--font-cp-hand), cursive;
+  font-style: italic;
 }
 
 /* ---------------------------------------------------------------- sky */
@@ -174,24 +174,22 @@
 }
 
 .cp-title-word {
-  margin: -0.32em 0 -0.12em;
-  font-family: var(--font-cp-script), cursive;
-  font-weight: 400;
-  font-size: clamp(34px, min(12.5vw, 9vh), 60px);
-  line-height: 1.1;
-  color: var(--cp-rose);
-  /* the mask clips to this box, and Send Flowers' f climbs well above the
-     line; the padding makes room for it, the margin gives the room back */
-  padding: 0.32em 0.12em 0.12em;
+  margin: 0;
+  font-weight: 500;
+  font-size: clamp(32px, min(11.5vw, 8vh), 54px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--cp-ink);
+  padding: 0 0.1em 0.08em;
   white-space: nowrap;
+  /* it arrives left to right, as if set down a letter at a time */
   -webkit-mask-image: linear-gradient(100deg, #000 40%, transparent 60%);
   mask-image: linear-gradient(100deg, #000 40%, transparent 60%);
   -webkit-mask-size: 260% 100%;
   mask-size: 260% 100%;
   -webkit-mask-position: 100% 0;
   mask-position: 100% 0;
-  animation: cp-write 1.9s 0.2s cubic-bezier(0.45, 0.1, 0.4, 1) forwards;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+  animation: cp-write 1.5s 0.2s cubic-bezier(0.45, 0.1, 0.4, 1) forwards;
 }
 @keyframes cp-write {
   to {
@@ -226,14 +224,14 @@
   height: 84px;
 }
 .cp-begin-line {
-  font-size: 25px;
+  font-size: 22px;
   color: var(--cp-ink);
   opacity: 0;
   animation: cp-fadein 1.2s 0.9s ease forwards;
 }
 .cp-begin-label {
   margin-top: 18px;
-  font-size: 19px;
+  font-size: 18px;
   color: var(--cp-rose);
   opacity: 0;
   /* mounted only once a tap will work (CarePackage.tsx: tapReady), and never
@@ -334,7 +332,7 @@
   position: absolute;
   right: 2%;
   top: -14%;
-  font-size: 19px;
+  font-size: 17px;
   color: var(--cp-rose);
   white-space: nowrap;
   background: var(--cp-paper);
@@ -457,7 +455,7 @@
   right: 0;
   margin: 0;
   text-align: center;
-  font-size: 21px;
+  font-size: 19px;
   color: var(--cp-rose);
   pointer-events: none;
 }
@@ -578,7 +576,7 @@
   top: -14px;
   translate: -50% 0;
   white-space: nowrap;
-  font-size: 18px;
+  font-size: 17px;
   color: var(--cp-rose);
   pointer-events: none;
 }
@@ -688,7 +686,7 @@
 }
 .cp-card {
   position: relative;
-  width: min(100%, 370px);
+  width: min(100%, 380px);
   max-height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -708,7 +706,7 @@
   display: none;
 }
 .cp-card.wide {
-  width: min(100%, 400px);
+  width: min(100%, 420px);
 }
 /* the handle a card is pulled down by, to put it away */
 .cp-card-grab {
@@ -755,20 +753,19 @@
 .cp-card-title {
   position: relative;
   z-index: 5;
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   text-align: center;
-  font-family: var(--font-cp-serif), serif;
-  font-weight: 400;
-  font-size: 32px;
+  font-weight: 500;
+  font-size: 30px;
   line-height: 1.05;
-  letter-spacing: -0.01em;
-  color: #4a3a35;
+  letter-spacing: -0.02em;
+  color: var(--cp-ink);
 }
 .cp-card-body {
   margin: 16px 4px 0;
   text-align: center;
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: 16.5px;
+  line-height: 1.45;
   color: #6f5e57;
   text-wrap: pretty;
 }
@@ -782,9 +779,8 @@
   background: var(--cp-rose);
   color: #fff;
   text-decoration: none;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
-  letter-spacing: 0.01em;
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 6px 16px rgba(207, 111, 134, 0.3);
   transition: scale 0.2s var(--cp-ease);
 }
@@ -811,14 +807,14 @@
 .cp-dinner-hint {
   margin: 2px 0 0;
   text-align: center;
-  font-size: 19px;
+  font-size: 18px;
   color: var(--cp-rose);
   animation: cp-fadein 0.6s ease both;
 }
 .cp-ps {
   margin: 12px 0 0;
   text-align: center;
-  font-size: 18px;
+  font-size: 17px;
   color: var(--cp-rose);
 }
 
@@ -869,29 +865,34 @@
 .cp-ticket-top {
   display: flex;
   justify-content: space-between;
-  font-size: 3.5cqw;
-  line-height: 1.3;
+  font-size: 2.7cqw;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--cp-ink-soft);
 }
 .cp-ticket-film {
-  margin-top: 0.6cqw;
-  font-family: var(--font-cp-script), cursive;
-  font-size: 9.6cqw;
+  margin-top: 0.8cqw;
+  font-style: italic;
+  font-weight: 500;
+  font-size: 8.6cqw;
   line-height: 1.05;
   color: var(--cp-rose);
 }
 .cp-ticket-fields {
   display: flex;
-  gap: 4.4cqw;
+  gap: 4.6cqw;
   margin-top: auto;
-  font-size: 4.1cqw;
-  line-height: 1.15;
+  font-size: 4.2cqw;
+  line-height: 1.2;
   white-space: nowrap;
 }
 .cp-ticket-fields i {
   display: block;
   font-style: normal;
-  font-size: 3cqw;
+  font-size: 2.5cqw;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--cp-ink-soft);
 }
 .cp-ticket-stub .cp-ticket-ink {
@@ -900,11 +901,14 @@
   padding: 3cqw 0 3cqw 1.2cqw;
 }
 .cp-stub-label {
-  font-size: 3.2cqw;
+  font-size: 2.5cqw;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: #6b4450;
 }
 .cp-stub-big {
-  font-family: var(--font-cp-serif), serif;
+  font-style: italic;
+  font-weight: 500;
   font-size: 13cqw;
   line-height: 1;
   color: #5d3a45;
@@ -916,7 +920,9 @@
   padding: 0.4cqw 2.6cqw 0;
   border: 0.6cqw solid var(--cp-rose);
   border-radius: 1.6cqw;
-  font-size: 6cqw;
+  font-size: 4cqw;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--cp-rose);
   background: rgba(255, 250, 241, 0.7);
 }
@@ -931,7 +937,7 @@
 .cp-music-note {
   margin: 4px 26px 16px;
   text-align: center;
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1.35;
   color: var(--cp-rose);
 }
@@ -1026,18 +1032,15 @@
   min-width: 0;
 }
 .cp-track-name {
-  font-family: var(--font-cp-serif), serif;
   font-size: 18px;
   font-style: italic;
-  color: #4a3a35;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.15;
+  color: var(--cp-ink);
 }
 .cp-track-name span {
+  display: block;
   font-style: normal;
-  font-family: var(--font-geist-sans), sans-serif;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--cp-ink-soft);
 }
 .cp-bar {
@@ -1058,15 +1061,15 @@
   display: flex;
   justify-content: space-between;
   margin-top: 4px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: #a8958b;
 }
 .cp-credit {
   margin: 14px 0 0;
   text-align: center;
-  font-size: 11px;
-  letter-spacing: 0.04em;
+  font-size: 14px;
+  font-style: italic;
   color: #a8958b;
 }
 
@@ -1199,7 +1202,7 @@
 .cp-letter-hint {
   margin: 12px 0 0;
   text-align: center;
-  font-size: 17px;
+  font-size: 16px;
   color: var(--cp-rose);
 }
 .cp-letter-btn.more {
@@ -1233,7 +1236,7 @@ div.cp-env-page,
 }
 .cp-paper-text {
   padding: calc(var(--line) * 1.75) 7cqw calc(var(--line) * 1.5) 15cqw;
-  font-size: 5.3cqw;
+  font-size: 4.9cqw;
   line-height: var(--line);
   color: #3f3a52;
   user-select: text;
@@ -1290,7 +1293,7 @@ div.cp-env-page,
   bottom: calc(16px + env(safe-area-inset-bottom));
   margin: 0;
   text-align: center;
-  font-size: 17px;
+  font-size: 16px;
   color: rgba(255, 246, 240, 0.8);
   pointer-events: none;
 }

@@ -1,15 +1,14 @@
-import { GeistSans } from "geist/font/sans";
-import { Instrument_Serif, Nothing_You_Could_Do, Send_Flowers } from "next/font/google";
+import { Newsreader } from "next/font/google";
 import Lab from "@/components/Lab";
+import "@/components/care-package.css";
 
-const serif = Instrument_Serif({ weight: "400", style: ["normal", "italic"], subsets: ["latin"], display: "swap", variable: "--font-cp-serif" });
-const script = Send_Flowers({ weight: "400", subsets: ["latin"], display: "block", variable: "--font-cp-script" });
-const hand = Nothing_You_Could_Do({ weight: "400", subsets: ["latin"], display: "block", variable: "--font-cp-hand" });
+const serif = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], display: "swap", variable: "--font-cp-serif" });
 
-/** /lab — every drawing on one sheet, for judging a change to the art. */
+/** /lab — every drawing on one sheet, for judging a change to the art.
+ *  Add ?draw to watch each one draw itself. */
 export default function Page() {
   return (
-    <div className={`${GeistSans.variable} ${serif.variable} ${script.variable} ${hand.variable}`}>
+    <div className={serif.variable}>
       <Lab />
     </div>
   );
