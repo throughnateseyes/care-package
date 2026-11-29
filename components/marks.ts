@@ -225,16 +225,23 @@ export class Pen {
   private total = 0; // 0 while measuring
   private measuring = false;
 
+  /**
+   * Three sheets, laid over each other: paper at the bottom, washes on it,
+   * pencil on top. They are separate so the paper's tooth can be rubbed into
+   * the pencil and the paint without wearing holes in anything white. Where
+   * there is only one sheet (`toSvg`), pass it three times.
+   */
   constructor(
+    private papers: Surface,
     private washes: Surface,
     private lines: Surface,
     private seed = 1,
   ) {}
 
   /** Run a drawing: once to find out how long it takes, once to make it. */
-  static run(draw: (pen: Pen) => void, washes: Surface, lines: Surface, opts: { progress?: number; seed?: number; fonts?: Fonts } = {}) {
+  static run(draw: (pen: Pen) => void, sheets: [Surface, Surface, Surface], opts: { progress?: number; seed?: number; fonts?: Fonts } = {}) {
     const progress = opts.progress ?? 1;
-    const pen = new Pen(washes, lines, opts.seed ?? 1);
+    const pen = new Pen(sheets[0], sheets[1], sheets[2], opts.seed ?? 1);
     if (opts.fonts) pen.fonts = opts.fonts;
     if (progress < 1) {
       pen.measuring = true;
@@ -374,26 +381,26 @@ export class Pen {
     const t = this.turnFor(0.02);
     if (t <= 0) return;
     const path = o.raw ? pts : o.straight ? sample(pts, 3, true) : curve(pts, true, 3);
-    const c = this.washes;
-    c.beginPath();
-    c.moveTo(path[0][0], path[0][1]);
-    for (let i = 1; i < path.length; i++) c.lineTo(path[i][0], path[i][1]);
-    c.closePath();
+    const trace = (c: Surface) => {
+      c.beginPath();
+      c.moveTo(path[0][0], path[0][1]);
+      for (let i = 1; i < path.length; i++) c.lineTo(path[i][0], path[i][1]);
+      c.closePath();
+    };
+    const c = this.papers;
+    trace(c);
     c.fillStyle = o.color ?? INK.paper;
     c.globalAlpha = 1;
     c.fill();
-    // and it hides whatever was pencilled behind it
-    const l = this.lines;
-    if (l !== c && l.globalCompositeOperation !== undefined) {
-      l.beginPath();
-      l.moveTo(path[0][0], path[0][1]);
-      for (let i = 1; i < path.length; i++) l.lineTo(path[i][0], path[i][1]);
-      l.closePath();
-      l.globalCompositeOperation = "destination-out";
-      l.globalAlpha = 1;
-      l.fillStyle = "#000";
-      l.fill();
-      l.globalCompositeOperation = "source-over";
+    // and it hides whatever was painted or pencilled behind it
+    for (const over of [this.washes, this.lines]) {
+      if (over === c || over.globalCompositeOperation === undefined) continue;
+      trace(over);
+      over.globalCompositeOperation = "destination-out";
+      over.globalAlpha = 1;
+      over.fillStyle = "#000";
+      over.fill();
+      over.globalCompositeOperation = "source-over";
     }
   }
 
@@ -475,7 +482,7 @@ export function toSvg(draw: (pen: Pen) => void, vb: [number, number, number, num
     return { s, out };
   };
   const w = mk();
-  Pen.run(draw, w.s, w.s);
+  Pen.run(draw, [w.s, w.s, w.s]);
   // rgba() fills are not understood everywhere SVG is; split them
   const fix = (p: string) =>
     p.replace(/(fill|stroke)="rgba\((\d+),(\d+),(\d+),([\d.]+)\)"/g, (_, k, r, g, b, a) => `${k}="rgb(${r},${g},${b})" ${k}-opacity="${a}"`);

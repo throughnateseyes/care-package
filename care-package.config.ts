@@ -3,8 +3,7 @@
  *  YOUR CARE PACKAGE. This is the only file you need to edit.
  * ─────────────────────────────────────────────────────────────────────────────
  *
- *  Every word on the page, both songs, the letter and the two people at the
- *  dinner table live here. Change what's between the quotes, save, and the page
+ *  Every word on the page, both songs and the letter live here. Change what's between the quotes, save, and the page
  *  updates. Lowercase looks best: the whole page is written that way.
  *
  *  Start with `to` and `from` just below. Most other lines use them, so the page
@@ -59,15 +58,14 @@ export const config = {
     redeem: "redeem dinner",
     redeemText: "i'm redeeming my dinner 🍝",
 
-    // A speech bubble that pops up over the table now and then. Two short
-    // lines read best. Use [] to turn it off.
-    bubble: ["so… same time", "next week?"],
-
-    // The two people at the table, drawn for you. `you` sits on the left.
-    //   hair:  "short" | "long" | "bun" | "curly" | "bob"
-    //   colours are any CSS colour: "#3b2a24", "brown", "rgb(…)"
-    you: { hair: "short", hairColor: "#3b2a24", skin: "#e8b48f", top: "#7d93c9" },
-    them: { hair: "long", hairColor: "#2a1d1a", skin: "#f1c6a4", top: "#e58fa2" },
+    // The card is a table for two that they set themselves: tap the candle
+    // to light it, tap each glass to pour. These are the words along the way.
+    table: {
+      reserved: "reserved", // lettered on the little card on the table
+      light: "light the candle ♡",
+      pour: "now pour two glasses",
+      toast: "to us ♡",
+    },
   },
 
   /* ── gift 2: movie night ─────────────────────────────────────────────── */
@@ -77,10 +75,11 @@ export const config = {
     body: "two tickets, any movie, any night. they don't expire. the other seat's mine.",
     redeem: "redeem movie night",
     redeemText: "movie night? 🎬",
-    // the small print on the two tickets
+    // hand-lettered on the two tickets
     cinema: "the picture house",
     film: "your pick",
     seats: [`next to ${from}`, `next to ${to}`],
+    tear: "tear a stub to redeem", // the hint under the tickets
   },
 
   /* ── music ──────────────────────────────────────────────────────────────
@@ -106,7 +105,7 @@ export const config = {
     length: "5:08", // shown until the real length loads
     credit: "turn your sound up ♡",
     // A square picture for the record sleeve, e.g. "/cover.jpg" for a file you
-    // put in /public. Leave it "" for a drawn sleeve with the title on it.
+    // put in /public. Leave it "" for a painted sleeve with the title on it.
     cover: "",
   },
 
@@ -130,7 +129,7 @@ export const config = {
   },
 
   /* ── gift 5: flowers ────────────────────────────────────────────────────
-     Tapping the bouquet throws a handful of baby's breath. */
+     Tapping the bouquet throws a handful of petals. */
   flowers: {
     label: "flowers",
     note: "for you ♡",
@@ -139,6 +138,4 @@ export const config = {
 
 /* ── nothing to edit below here ─────────────────────────────────────────── */
 
-export type Hair = "short" | "long" | "bun" | "curly" | "bob";
-export type Person = { hair: Hair; hairColor: string; skin: string; top: string };
 export type GiftId = "dinner" | "movie" | "music" | "letter" | "flowers";

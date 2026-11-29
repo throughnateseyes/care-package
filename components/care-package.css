@@ -2,9 +2,11 @@
  * The care package's whole look. Every rule is `cp-` prefixed and hangs off
  * `.cp-root`, so nothing here leaks into anything else on the page.
  *
- * Colours you might want to change are the variables on `.cp-root` just below
- * (the ink, the rose accent, the paper) and the sky gradient in `.cp-sky`.
- * The drawings carry their own colours in components/art.tsx.
+ * This file is LAYOUT AND MOTION: where things sit and how they move. What
+ * things look like is drawn, in components/drawings.ts, from the palette in
+ * components/marks.ts. The few colours here are for the words and buttons
+ * (the variables on `.cp-root` just below); keep them in step with that
+ * palette if you change it.
  *
  * Faces (loaded in app/page.tsx):
  *   --font-cp-script  Send Flowers        the name, on the truck and then the title
@@ -14,17 +16,19 @@
  */
 
 .cp-root {
-  --cp-ink: #5d4a43;
+  --cp-ink: #54463f;
   --cp-ink-soft: #8a766d;
-  --cp-rose: #cf6f86;
-  --cp-paper: #fffcf7;
+  --cp-rose: #d0647f;
+  --cp-paper: #fffaf1;
   --cp-ease: cubic-bezier(0.22, 0.8, 0.2, 1);
   position: fixed;
   inset: 0;
   overflow: hidden;
   overscroll-behavior: none;
   color: var(--cp-ink);
-  background: #f4eef0;
+  /* the sheet everything is painted on (INK.paper, a shade deeper so a card,
+     a fresh sheet, lifts off it) */
+  background: #f7f0e4;
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -60,62 +64,37 @@
 
 /* ---------------------------------------------------------------- sky */
 
-.cp-sky {
+.cp-backdrop {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(120% 60% at 50% 108%, #fbe6dc 0%, rgba(251, 230, 220, 0) 60%),
-    radial-gradient(80% 50% at 85% 10%, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0) 70%),
-    linear-gradient(180deg, #dde6f3 0%, #ece9f2 38%, #f8efec 70%, #fbf3ea 100%);
+  pointer-events: none;
 }
 
 .cp-clouds i {
   position: absolute;
   display: block;
-  width: 260px;
-  height: 80px;
-  border-radius: 50%;
+  width: 210px;
   left: 0;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
   animation: cp-cloud 90s linear infinite;
   will-change: transform;
 }
-.cp-clouds i::before,
-.cp-clouds i::after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
-}
-.cp-clouds i::before {
-  width: 140px;
-  height: 90px;
-  left: 50px;
-  top: -40px;
-}
-.cp-clouds i::after {
-  width: 120px;
-  height: 70px;
-  left: 120px;
-  top: -24px;
-}
 .cp-clouds i:nth-child(1) {
-  top: 12%;
+  top: 11%;
   animation-delay: -20s;
 }
 .cp-clouds i:nth-child(2) {
-  top: 31%;
-  transform: scale(0.7);
+  top: 29%;
+  width: 150px;
   animation-duration: 120s;
   animation-delay: -80s;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 .cp-clouds i:nth-child(3) {
   top: 4%;
-  transform: scale(0.55);
+  width: 120px;
   animation-duration: 150s;
   animation-delay: -40s;
-  opacity: 0.7;
+  opacity: 0.8;
 }
 /* translate, not `left`: animating left re-laid-out the page every frame */
 @keyframes cp-cloud {
@@ -127,29 +106,16 @@
   }
 }
 
-/* Paper texture, painted ONCE into the background: it sits under the stage and
-   blends normally. It used to be a multiply layer over everything, which made
-   the phone re-blend the whole screen on every animation frame. */
-.cp-grain {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.16;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.38  0 0 0 0 0.33  0 0 0 0.22 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-}
-
-/* drifting florets, page-wide */
+/* drifting petals, page-wide (Breath.tsx paints three and reuses them) */
 .cp-drift span {
   position: absolute;
   top: -20px;
   animation: cp-fall linear infinite;
   will-change: transform;
 }
-.cp-drift svg,
-.cp-bloom svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+.cp-drift span,
+.cp-bloom span {
+  background: center / contain no-repeat;
 }
 @keyframes cp-fall {
   0% {
@@ -235,7 +201,6 @@
 }
 
 .cp-title-sprig {
-  width: auto;
   height: clamp(36px, min(14vw, 10.5vh), 70px);
   flex: none;
 }
@@ -244,28 +209,6 @@
 }
 .cp-title-sprig.r {
   margin-left: -8px;
-}
-
-.cp-grow .cp-stem {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: cp-draw 0.9s var(--d, 0s) var(--cp-ease) forwards;
-}
-.cp-grow .cp-floret {
-  transform-box: fill-box;
-  transform-origin: center;
-  scale: 0;
-  animation: cp-popin 0.55s var(--d, 0s) cubic-bezier(0.3, 1.6, 0.5, 1) forwards;
-}
-@keyframes cp-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes cp-popin {
-  to {
-    scale: 1;
-  }
 }
 
 .cp-begin {
@@ -281,7 +224,6 @@
 }
 .cp-begin-sprig {
   height: 84px;
-  width: auto;
 }
 .cp-begin-line {
   font-size: 25px;
@@ -335,18 +277,18 @@
   position: absolute;
   left: 0;
 }
-.cp-truck-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
+.cp-truck-art {
+  position: relative;
 }
-.cp-truck-word {
-  font-family: var(--font-cp-script), cursive;
-  font-size: 34px;
-}
+/* the wheels are their own drawings; CarePackage.tsx turns them exactly as
+   far as the truck has travelled */
 .cp-wheel {
+  position: absolute;
   will-change: transform;
+}
+.cp-truck-body {
+  position: relative;
+  transform-origin: 82% 94%; /* the front wheel's foot */
 }
 .cp-truck[data-moving="true"] .cp-truck-body {
   animation: cp-bob 0.26s ease-in-out infinite alternate;
@@ -355,10 +297,6 @@
   to {
     transform: translateY(-1.6px);
   }
-}
-.cp-truck-body {
-  transform-box: view-box;
-  transform-origin: 264px 178px;
 }
 .cp-truck[data-braking="true"] .cp-truck-body {
   animation: cp-brake 0.7s cubic-bezier(0.3, 0.6, 0.4, 1);
@@ -377,9 +315,10 @@
     transform: rotate(0);
   }
 }
+/* the rear door, hinged on the truck's back edge */
 .cp-truck-door {
-  transform-box: view-box;
-  transform-origin: 8px 77px;
+  position: absolute;
+  transform-origin: 91% 50%;
   transform: scaleX(0);
   transition: transform 0.4s cubic-bezier(0.3, 1.3, 0.5, 1);
 }
@@ -389,9 +328,6 @@
 
 .cp-truck-shadow {
   position: absolute;
-  height: 14px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(93, 74, 67, 0.22), rgba(93, 74, 67, 0));
 }
 
 .cp-honk {
@@ -462,21 +398,12 @@
 .cp-box-art {
   transform-origin: 50% 94%;
 }
-.cp-box-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
 .cp-box-shadow,
 .cp-box-lid-shadow {
   position: absolute;
-  left: 8%;
-  right: 4%;
-  bottom: 0%;
-  height: 12%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(93, 74, 67, 0.26), rgba(93, 74, 67, 0));
+  left: 6%;
+  right: 2%;
+  bottom: 0.5%;
 }
 .cp-box-lid-shadow {
   left: 6%;
@@ -490,8 +417,7 @@
   right: 4%;
   top: -36%;
   height: 90%;
-  background: radial-gradient(50% 55% at 52% 85%, rgba(255, 246, 214, 0.95), rgba(255, 228, 200, 0.4) 45%, rgba(255, 228, 200, 0) 75%);
-  pointer-events: none;
+  display: none;
 }
 .cp-box-hit {
   position: absolute;
@@ -523,10 +449,6 @@
   94% {
     transform: rotate(1deg);
   }
-}
-.cp-box-lid .cp-bow {
-  transform-box: fill-box;
-  transform-origin: 50% 70%;
 }
 
 .cp-open-hint {
@@ -602,11 +524,12 @@
     scale: 1.06;
   }
 }
-.cp-gift-btn svg {
-  display: block;
+.cp-gift-hold {
+  position: relative;
   width: 100%;
   height: 100%;
-  overflow: visible;
+  /* it is dragged, so a finger on it must not scroll or zoom the page */
+  touch-action: none;
 }
 @keyframes cp-float {
   0%,
@@ -619,12 +542,9 @@
 }
 .cp-gift-shadow {
   position: absolute;
-  left: 22%;
-  right: 22%;
-  bottom: -6%;
-  height: 9%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(93, 74, 67, 0.2), rgba(93, 74, 67, 0));
+  left: 18%;
+  right: 18%;
+  bottom: -8%;
   animation: cp-shadow 4.6s ease-in-out infinite;
 }
 @keyframes cp-shadow {
@@ -662,19 +582,6 @@
   color: var(--cp-rose);
   pointer-events: none;
 }
-.cp-vinyl-spin {
-  animation: cp-spin 9s linear infinite;
-}
-@keyframes cp-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.cp-tag-word {
-  font-family: var(--font-cp-hand), cursive;
-  font-size: 10px;
-  fill: var(--cp-ink);
-}
 
 .cp-replay {
   position: absolute;
@@ -689,13 +596,13 @@
   z-index: 8;
 }
 
-/* blooms of baby's breath, thrown from a point and left to fall */
+/* a handful of petals, thrown from a point and left to fall */
 .cp-bloom {
   position: fixed;
   width: 0;
   height: 0;
   pointer-events: none;
-  z-index: 40;
+  z-index: 60; /* over an open card: the dinner card throws one */
 }
 .cp-bloom span {
   position: absolute;
@@ -776,7 +683,7 @@
   padding: max(16px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
   /* a tint, not a backdrop blur: blurring a screen full of moving things
      re-blurs it every frame */
-  background: rgba(244, 238, 240, 0.84);
+  background: rgba(247, 240, 228, 0.86);
   overflow-y: auto;
 }
 .cp-card {
@@ -785,7 +692,7 @@
   max-height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 26px 20px 22px;
+  padding: 30px 20px 22px;
   border-radius: 24px;
   background: var(--cp-paper);
   box-shadow:
@@ -802,6 +709,30 @@
 }
 .cp-card.wide {
   width: min(100%, 400px);
+}
+/* the handle a card is pulled down by, to put it away */
+.cp-card-grab {
+  position: absolute;
+  left: 50px;
+  right: 50px;
+  top: 0;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+  z-index: 6;
+}
+.cp-card-grab i {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: #e2d6c6;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cp-card-grab i {
+    opacity: 0;
+  }
 }
 .cp-close {
   position: absolute;
@@ -861,266 +792,139 @@
   scale: 0.96;
 }
 
-/* dinner */
+/* dinner: a drawing with three real buttons laid over it (DinnerScene.tsx) */
 .cp-dinner-frame {
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8), 0 8px 24px rgba(42, 30, 38, 0.22);
+  margin: -4px -6px 0;
 }
 .cp-dinner {
-  display: block;
-  width: 100%;
-  height: auto;
+  position: relative;
+}
+.cp-dinner-hit {
+  position: absolute;
+  border-radius: 14px;
+  -webkit-tap-highlight-color: transparent;
+}
+.cp-dinner-hit:focus-visible {
+  outline: 2px solid var(--cp-rose);
+  outline-offset: -2px;
+}
+.cp-dinner-hint {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 19px;
+  color: var(--cp-rose);
+  animation: cp-fadein 0.6s ease both;
 }
 .cp-ps {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 12px;
-  font-family: var(--font-cp-hand), cursive;
+  margin: 12px 0 0;
+  text-align: center;
   font-size: 18px;
   color: var(--cp-rose);
 }
-.cp-handbag {
-  width: 34px;
-  height: auto;
-  flex: none;
-  animation: cp-swing 3s ease-in-out infinite;
-  transform-origin: 50% 10%;
-}
-@keyframes cp-swing {
-  0%,
-  100% {
-    rotate: -5deg;
-  }
-  50% {
-    rotate: 5deg;
-  }
-}
 
-/* the dinner scene's loops: one 7s cycle, see DinnerScene.tsx */
-.cp-dinner * {
-  transform-box: view-box;
-}
-.cp-dn-head {
-  transform-origin: 96px 118px;
-  animation: cp-dn-laugh 7s ease-in-out infinite;
-}
-.cp-dn-body {
-  transform-origin: 94px 184px;
-  animation: cp-dn-shake 7s ease-in-out infinite;
-}
-.cp-dn-lean {
-  animation: cp-dn-lean 7s ease-in-out infinite;
-}
-.cp-dn-arm {
-  transform-origin: 106px 134px;
-  animation: cp-dn-arm 7s ease-in-out infinite;
-}
-.cp-dn-glass {
-  transform-origin: 144px 164px;
-  animation: cp-dn-glass 7s ease-in-out infinite;
-}
-.cp-dn-clink {
-  opacity: 0;
-  transform-origin: 170px 112px;
-  animation: cp-dn-clink 7s ease-out infinite;
-}
-@keyframes cp-dn-laugh {
-  0%, 6%, 34%, 100% { transform: rotate(0); }
-  10% { transform: rotate(-11deg); }
-  14% { transform: rotate(-6deg); }
-  18% { transform: rotate(-12deg); }
-  22% { transform: rotate(-7deg); }
-  26% { transform: rotate(-10deg); }
-  60% { transform: rotate(-3deg); }
-  70% { transform: rotate(0); }
-}
-@keyframes cp-dn-shake {
-  0%, 6%, 30%, 100% { transform: translateY(0); }
-  10%, 18%, 26% { transform: translateY(-2.2px); }
-  14%, 22% { transform: translateY(0.4px); }
-}
-@keyframes cp-dn-lean {
-  0%, 46%, 82%, 100% { transform: translateX(0); }
-  58%, 70% { transform: translateX(6px); }
-}
-@keyframes cp-dn-arm {
-  0%, 44%, 84%, 100% { transform: rotate(0); }
-  58%, 70% { transform: rotate(-32deg); }
-  64% { transform: rotate(-33.5deg); }
-}
-@keyframes cp-dn-glass {
-  0%, 44%, 84%, 100% { transform: rotate(0); }
-  58%, 70% { transform: rotate(32deg); }
-  64% { transform: rotate(33.5deg); }
-}
-@keyframes cp-dn-clink {
-  0%, 62% { opacity: 0; transform: scale(0.4); }
-  65% { opacity: 1; transform: scale(1.15); }
-  76% { opacity: 0; transform: scale(1.4) translateY(-6px); }
-  100% { opacity: 0; }
-}
-.cp-dn-bubble {
-  transform-origin: 97px 68px;
-  opacity: 0;
-  animation: cp-dn-bubble 14s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
-  /* first pops ~2.5s after the card opens, not 7.7s */
-  animation-delay: -5.2s;
-}
-@keyframes cp-dn-bubble {
-  0%, 52% { opacity: 0; transform: scale(0.3); }
-  55% { opacity: 1; transform: scale(1.06); }
-  57%, 90% { opacity: 1; transform: scale(1); }
-  93%, 100% { opacity: 0; transform: scale(0.85); }
-}
-.cp-dn-bubble-text {
-  font-family: var(--font-cp-hand), cursive;
-  font-size: 13px;
-  fill: #4a3a35;
-}
-.cp-dn-flame {
-  transform-origin: 170px 144px;
-  animation: cp-flame 0.9s ease-in-out infinite alternate;
-}
-@keyframes cp-flame {
-  0% { transform: scale(1, 1) skewX(0); }
-  40% { transform: scale(0.94, 1.08) skewX(3deg); }
-  100% { transform: scale(1.04, 0.95) skewX(-2deg); }
-}
-.cp-dn-flicker {
-  animation: cp-flicker 2.3s ease-in-out infinite alternate;
-}
-@keyframes cp-flicker {
-  0% { opacity: 1; }
-  30% { opacity: 0.86; }
-  55% { opacity: 0.97; }
-  100% { opacity: 0.82; }
-}
-.cp-dn-lit {
-  animation: cp-lit 6s steps(1) infinite;
-}
-@keyframes cp-lit {
-  0%, 70% { opacity: 0.95; }
-  71%, 86% { opacity: 0.25; }
-  87%, 100% { opacity: 0.95; }
-}
-.cp-dn-star {
-  animation: cp-twinkle 3.4s ease-in-out infinite alternate;
-}
-@keyframes cp-twinkle {
-  from { opacity: 0.2; }
-  to { opacity: 0.95; }
-}
-
-/* movie tickets */
+/* movie tickets: two drawings each (the ticket and its stub) with lettering
+   over them. Every size is in cqw, a hundredth of the ticket's width, so a
+   narrow phone gets the same ticket, smaller. */
 .cp-tickets {
+  container-type: inline-size;
   position: relative;
-  height: 236px;
-  margin: 4px -4px 0;
+  margin: 6px -4px 0;
+  padding-bottom: 4cqw;
 }
 .cp-ticket-wrap {
-  position: absolute;
-  left: 0;
-  right: 0;
-}
-.cp-ticket-wrap.back {
-  top: 0;
+  position: relative;
 }
 .cp-ticket-wrap.front {
-  top: 112px;
+  margin-top: 1.5cqw;
 }
 .cp-ticket {
-  --notch: 9px;
   display: flex;
-  height: 116px;
-  border-radius: 10px;
-  background: #fff7ec;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 6px 16px rgba(93, 74, 67, 0.14);
-  -webkit-mask:
-    radial-gradient(circle var(--notch) at calc(100% - 78px) 0, transparent 98%, #000) top / 100% 51% no-repeat,
-    radial-gradient(circle var(--notch) at calc(100% - 78px) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
-  mask:
-    radial-gradient(circle var(--notch) at calc(100% - 78px) 0, transparent 98%, #000) top / 100% 51% no-repeat,
-    radial-gradient(circle var(--notch) at calc(100% - 78px) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
-  color: #4a3a35;
+  color: var(--cp-ink);
+  filter: drop-shadow(0 3px 5px rgba(84, 70, 63, 0.14));
 }
 .cp-ticket-main {
-  flex: 1;
-  min-width: 0;
-  padding: 11px 12px 10px 14px;
+  position: relative;
+  width: 75.76%;
+}
+.cp-ticket-stub {
+  position: relative;
+  width: 24.24%;
+  cursor: grab;
+  touch-action: pan-y;
+  transform-origin: 0 100%;
+}
+.cp-ticket[data-torn="true"] .cp-ticket-stub {
+  pointer-events: none;
+}
+.cp-ticket-ink {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  background:
-    repeating-linear-gradient(0deg, rgba(93, 74, 67, 0.035) 0 1px, transparent 1px 4px),
-    #fff7ec;
+}
+.cp-ticket-main .cp-ticket-ink {
+  padding: 2.6cqw 4.5cqw 3cqw 4.4cqw;
+  gap: 1cqw;
 }
 .cp-ticket-top {
   display: flex;
   justify-content: space-between;
-  font-size: 8.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #9a857b;
+  font-size: 3.5cqw;
+  line-height: 1.3;
+  color: var(--cp-ink-soft);
 }
 .cp-ticket-film {
-  font-family: var(--font-cp-serif), serif;
-  font-size: 26px;
-  line-height: 1;
-  font-style: italic;
+  margin-top: 0.6cqw;
+  font-family: var(--font-cp-script), cursive;
+  font-size: 9.6cqw;
+  line-height: 1.05;
   color: var(--cp-rose);
 }
 .cp-ticket-fields {
   display: flex;
-  gap: 12px;
-  font-size: 11px;
-  font-weight: 500;
+  gap: 4.4cqw;
+  margin-top: auto;
+  font-size: 4.1cqw;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 .cp-ticket-fields i {
   display: block;
   font-style: normal;
-  font-size: 7.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #a8958b;
-  font-weight: 400;
+  font-size: 3cqw;
+  color: var(--cp-ink-soft);
 }
-.cp-ticket-code {
-  display: flex;
-  gap: 1.5px;
-  height: 14px;
-  margin-top: auto;
-}
-.cp-ticket-code b {
-  display: block;
-  height: 100%;
-  background: #4a3a35;
-}
-.cp-ticket-stub {
-  flex: none;
-  width: 78px;
-  display: flex;
-  flex-direction: column;
+.cp-ticket-stub .cp-ticket-ink {
   align-items: center;
   justify-content: space-between;
-  padding: 12px 0 10px;
-  background: #f4c0c9;
-  border-left: 1.5px dashed rgba(93, 74, 67, 0.45);
+  padding: 3cqw 0 3cqw 1.2cqw;
 }
 .cp-stub-label {
-  font-size: 7.5px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: #7c5560;
+  font-size: 3.2cqw;
+  color: #6b4450;
 }
 .cp-stub-big {
   font-family: var(--font-cp-serif), serif;
-  font-size: 44px;
+  font-size: 13cqw;
   line-height: 1;
   color: #5d3a45;
+}
+.cp-ticket-stamp {
+  position: absolute;
+  right: 7cqw;
+  top: 36%;
+  padding: 0.4cqw 2.6cqw 0;
+  border: 0.6cqw solid var(--cp-rose);
+  border-radius: 1.6cqw;
+  font-size: 6cqw;
+  color: var(--cp-rose);
+  background: rgba(255, 250, 241, 0.7);
+}
+.cp-tear-hint {
+  margin: 0 6px 0 0;
+  text-align: right;
+  font-size: 17px;
+  color: var(--cp-rose);
 }
 
 /* music */
@@ -1146,7 +950,7 @@
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 10px 26px rgba(93, 74, 67, 0.26), 0 2px 4px rgba(93, 74, 67, 0.12);
 }
 .cp-sleeve > img,
-.cp-sleeve > svg {
+.cp-sleeve > canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1183,15 +987,16 @@
 .cp-record[data-playing="true"] .cp-vinyl {
   translate: 74px 0;
 }
-.cp-vinyl svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+.cp-vinyl canvas {
   animation: cp-spin 2.2s linear infinite;
   animation-play-state: paused;
-  filter: drop-shadow(0 6px 12px rgba(40, 30, 35, 0.3));
 }
-.cp-record[data-playing="true"] .cp-vinyl svg {
+@keyframes cp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.cp-record[data-playing="true"] .cp-vinyl canvas {
   animation-play-state: running;
 }
 
@@ -1277,9 +1082,7 @@
 .cp-env-back {
   position: absolute;
   inset: 0;
-  border-radius: 6px;
-  background: #f2e2cc;
-  box-shadow: 0 10px 26px rgba(93, 74, 67, 0.18);
+  filter: drop-shadow(0 6px 10px rgba(84, 70, 63, 0.14));
 }
 /* the pocket: the page lives in here while it is in the envelope. It is open
    at the top (it runs far above the envelope) and closed at the bottom, so
@@ -1322,9 +1125,7 @@
   transition: transform 0.6s cubic-bezier(0.4, 0, 0.3, 1), z-index 0s 0.3s;
   z-index: 3;
 }
-.cp-env-flap svg {
-  display: block;
-  width: 100%;
+.cp-env-flap canvas {
   height: 100%;
 }
 .cp-env:is([data-stage="1"], [data-stage="2"]) .cp-env-flap {
@@ -1368,10 +1169,7 @@
     translate: 0 -2px;
   }
 }
-.cp-env-seal svg {
-  width: 100%;
-  height: 100%;
-}
+
 
 .cp-letter {
   position: relative;
@@ -1506,9 +1304,6 @@ div.cp-env-page,
   }
   .cp-gift-btn,
   .cp-gift-shadow,
-  .cp-vinyl-spin,
-  .cp-dinner *,
-  .cp-handbag,
   .cp-begin-label {
     animation-duration: 0.01s !important;
     animation-iteration-count: 1 !important;
@@ -1520,20 +1315,6 @@ div.cp-env-page,
 
 /* While a card is open, nothing behind it needs to move: pause the page's
    idle loops so the phone only animates what they're looking at. */
-.cp-root[data-card] :is(.cp-drift span, .cp-clouds i, .cp-gift-btn, .cp-gift-shadow, .cp-vinyl-spin, .cp-sound svg) {
+.cp-root[data-card] :is(.cp-drift span, .cp-clouds i, .cp-gift-btn, .cp-gift-shadow, .cp-sound svg) {
   animation-play-state: paused;
-}
-
-/* the drawn record sleeve (DrawnSleeve in art.tsx) */
-.cp-sleeve-title {
-  font-family: var(--font-cp-serif), Georgia, serif;
-  font-style: italic;
-  fill: #5d4a43;
-}
-.cp-sleeve-artist {
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
-  font-size: 4.6px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  fill: #8a766d;
 }

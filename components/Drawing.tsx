@@ -38,11 +38,12 @@ type Props = {
 
 const MAX_DPR = 3;
 
-// two scratch sheets shared by every drawing: rendering is synchronous, so
-// one pair is enough, and a page of drawings holds one canvas each, not three
-let scratch: [HTMLCanvasElement, HTMLCanvasElement] | null = null;
+// three scratch sheets (paper, washes, pencil) shared by every drawing:
+// rendering is synchronous, so one set is enough, and a page of drawings
+// holds one canvas each, not four
+let scratch: HTMLCanvasElement[] | null = null;
 function sheets(w: number, h: number) {
-  if (!scratch) scratch = [document.createElement("canvas"), document.createElement("canvas")];
+  if (!scratch) scratch = [0, 1, 2].map(() => document.createElement("canvas"));
   for (const c of scratch) {
     if (c.width < w) c.width = w;
     if (c.height < h) c.height = h;
@@ -103,9 +104,9 @@ const Drawing = forwardRef<DrawingHandle, Props>(function Drawing({ draw, vb, se
       cv.width = w;
       cv.height = h;
     }
-    const [wc, lc] = sheets(w, h);
+    const layers = sheets(w, h);
     const k = w / vb[2];
-    const ctxs = [wc, lc].map((c) => {
+    const ctxs = layers.map((c) => {
       const x = c.getContext("2d")!;
       x.setTransform(1, 0, 0, 1, 0, 0);
       x.globalCompositeOperation = "source-over";
@@ -114,7 +115,7 @@ const Drawing = forwardRef<DrawingHandle, Props>(function Drawing({ draw, vb, se
       x.setTransform(k, 0, 0, k, -vb[0] * k, -vb[1] * k);
       return x;
     });
-    Pen.run(drawRef.current, ctxs[0], ctxs[1], { progress: progress.current, seed, fonts: fontsFor(cv) });
+    Pen.run(drawRef.current, [ctxs[0], ctxs[1], ctxs[2]], { progress: progress.current, seed, fonts: fontsFor(cv) });
 
     const cell = Math.max(1, Math.round(dpr * 0.55));
     const rub = (x: CanvasRenderingContext2D, tile: HTMLCanvasElement) => {
@@ -125,13 +126,12 @@ const Drawing = forwardRef<DrawingHandle, Props>(function Drawing({ draw, vb, se
       x.fillRect(0, 0, w, h);
       x.globalCompositeOperation = "source-over";
     };
-    rub(ctxs[0], tooth(cell, 0.17, 11));
-    rub(ctxs[1], tooth(cell, 0.6, 5));
+    rub(ctxs[1], tooth(cell, 0.17, 11));
+    rub(ctxs[2], tooth(cell, 0.6, 5));
 
     const out = cv.getContext("2d")!;
     out.clearRect(0, 0, w, h);
-    out.drawImage(wc, 0, 0, w, h, 0, 0, w, h);
-    out.drawImage(lc, 0, 0, w, h, 0, 0, w, h);
+    for (const layer of layers) out.drawImage(layer, 0, 0, w, h, 0, 0, w, h);
   };
   const renderRef = useRef(render);
   renderRef.current = render;

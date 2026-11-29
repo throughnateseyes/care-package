@@ -109,6 +109,11 @@ export const wheel: Draw = (pen) => {
 };
 
 /** The shadow a thing throws on the ground. */
+export const LONG_SHADOW_VB: VB = [0, 0, 100, 6];
+export const longShadow: Draw = (pen) => {
+  pen.wash(oval(50, 3, 47, 2.3), INK.shade, { a: 0.32, raw: true, miss: 0.5 });
+  pen.wash(oval(53, 3.3, 30, 1.5), INK.shade, { a: 0.22, raw: true, miss: 0.4 });
+};
 export const SHADOW_VB: VB = [0, 0, 100, 12];
 export const groundShadow: Draw = (pen) => {
   pen.wash(oval(50, 6, 46, 4.4), INK.shade, { a: 0.36, raw: true, miss: 0.8 });
@@ -453,16 +458,14 @@ export const cloud: Draw = (pen) => {
 };
 
 /** The sheet the whole page is painted on: a pale sky washed across the top,
- *  its lower edge left ragged, and a warmth near the ground. In CSS pixels. */
+ *  its lower edge left soft and uneven. In CSS pixels. */
 export function backdrop(w: number, h: number): Draw {
   return (pen) => {
     const r = rng(19);
-    const n = Math.max(6, Math.round(w / 90));
+    const n = Math.max(8, Math.round(w / 60));
     const edge = (base: number, amp: number): P[] => Array.from({ length: n + 1 }, (_, i) => [w + 30 - ((w + 60) * i) / n, h * base + (r() - 0.5) * h * amp] as P);
-    pen.wash([[-30, -30], [w + 30, -30], ...edge(0.46, 0.07)], INK.sky, { a: 0.55, miss: 0 });
-    pen.wash([[-30, -30], [w + 30, -30], ...edge(0.2, 0.06)], INK.blue, { a: 0.2, miss: 0 });
-    pen.wash(oval(w * 0.5, h * 0.93, w * 0.7, h * 0.13), INK.blush, { a: 0.2, raw: true, miss: 0 });
-    pen.wash(oval(w * 0.56, h * 0.96, w * 0.42, h * 0.07), INK.butter, { a: 0.2, raw: true, miss: 0 });
+    // one pass of a loaded brush across the top; where it stopped, it dried
+    pen.wash([[-30, -30], [w + 30, -30], ...edge(0.36, 0.02)], INK.sky, { a: 0.4, miss: 0 });
   };
 }
 
@@ -522,8 +525,10 @@ export function dinner(t: Table, reserved: string): Draw {
 
     // candlelight
     if (t.lit > 0.01) {
-      for (const [rx, ry, a] of [[92, 70, 0.1], [74, 58, 0.12], [58, 46, 0.14], [42, 34, 0.16], [26, 22, 0.2]] as const)
-        pen.wash(oval(170, 130, rx * t.lit, ry * t.lit), "#ffe9ad", { a: a * t.lit, raw: true, flat: true, miss: 1.5 });
+      for (let i = 0; i < 11; i++) {
+        const s = (1 - i / 11) * t.lit;
+        pen.wash(oval(170, 130, 14 + 84 * s, 12 + 62 * s), "#ffe9ad", { a: 0.062 * t.lit, raw: true, flat: true, miss: 2.2 });
+      }
     }
 
     pen.wash(oval(174, 222, 118, 8), INK.shade, { a: 0.34, raw: true });
@@ -576,8 +581,8 @@ export function dinner(t: Table, reserved: string): Draw {
       pen.wash(oval(170, 119.5, 1.5, 2.6), INK.butter, { a: 0.6, raw: true, miss: 0.1 });
     }
 
-    glass(pen, 143, t.left);
-    glass(pen, 197, t.right);
+    glass(pen, 132, t.left);
+    glass(pen, 208, t.right);
   };
 }
 
