@@ -13,6 +13,11 @@ import type { Pen } from "./marks";
  * big, and turns slowly so every side of it is seen. A finger on it turns it
  * by hand, and it keeps a little of the speed it was let go with.
  *
+ * PUTTING THEM BACK IS ONE TAP, ANYWHERE: on the flowers, beside them, on the
+ * words. Only a drag is a turn; `turned` remembers whether the finger moved,
+ * so letting go after a spin does not also close it. The x and Escape work
+ * too.
+ *
  * IT IS REDRAWN, NOT ROTATED. There is no 3D transform here; `bouquet(angle)`
  * in drawings.ts draws the bunch as seen from that angle, and this asks for a
  * new drawing twelve times a second. Twelve, not sixty, on purpose: that is
@@ -30,7 +35,8 @@ export default function FlowerMoment({ from, onClose }: { from: { x: number; y: 
   const angle = useRef(-0.5);
   const speed = useRef(DRIFT);
   const held = useRef<{ x: number; t: number } | null>(null);
-  const pressedOutside = useRef(false);
+  const turned = useRef(false); // did this press move far enough to be a drag?
+  const travelled = useRef(0);
   const [o, setO] = useState({ x: 0, y: 0 });
 
   const draw = useCallback((pen: Pen) => bouquet(angle.current)(pen), []);
@@ -85,10 +91,14 @@ export default function FlowerMoment({ from, onClose }: { from: { x: number; y: 
     e.currentTarget.setPointerCapture(e.pointerId);
     held.current = { x: e.clientX, t: e.timeStamp };
     speed.current = 0;
+    turned.current = false;
+    travelled.current = 0;
   };
   const move = (e: React.PointerEvent) => {
     const h = held.current;
     if (!h) return;
+    travelled.current += Math.abs(e.clientX - h.x);
+    if (travelled.current > 6) turned.current = true;
     const turn = (e.clientX - h.x) * 0.013;
     const dt = Math.max(0.008, (e.timeStamp - h.t) / 1000);
     angle.current += turn;
@@ -106,8 +116,11 @@ export default function FlowerMoment({ from, onClose }: { from: { x: number; y: 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.28 } }}
-      onPointerDown={(e) => (pressedOutside.current = e.target === e.currentTarget)}
-      onClick={(e) => e.target === e.currentTarget && pressedOutside.current && onClose()}
+      onPointerDown={(e) => {
+        // a press that starts off the flowers is never a turn
+        if (!(e.target as HTMLElement).closest(".cp-flowers-turn")) turned.current = false;
+      }}
+      onClick={() => !turned.current && onClose()}
     >
       <motion.div
         ref={root}
@@ -136,7 +149,7 @@ export default function FlowerMoment({ from, onClose }: { from: { x: number; y: 
           </motion.p>
         )}
       </motion.div>
-      <button type="button" className="cp-close cp-flowers-close" onClick={onClose} aria-label="close">
+      <button type="button" className="cp-close cp-flowers-close" onClick={onClose} aria-label="put the flowers back">
         <svg viewBox="0 0 12 12" aria-hidden>
           <path d="M3 3 L9 9 M9 3 L3 9" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" />
         </svg>

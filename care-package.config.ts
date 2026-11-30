@@ -87,7 +87,6 @@ export const config = {
     cinema: "the picture house",
     film: "your pick",
     seats: [`next to ${from}`, `next to ${to}`],
-    tear: "tear a stub to redeem", // the hint under the tickets
   },
 
   /* ── music ──────────────────────────────────────────────────────────────
@@ -142,7 +141,7 @@ export const config = {
   flowers: {
     label: "flowers",
     note: "these are for you ♡",
-    turn: "drag to turn them", // the hint under them; "" hides it
+    turn: "drag to turn them, tap to put them back", // the hint under them; "" hides it
   },
 };
 
