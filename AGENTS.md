@@ -40,9 +40,9 @@ all four. `extras: false` removes the small moving things in the background
   help, offer a draft and say plainly that it is a draft to make their own.
 - **Lowercase**, the way the whole page is written. Keep lines short.
 - Keep the config's keys and structure exactly as they are. Change values only.
-- `truck.side` fits about 16 letters before it gets small. So does
-  `ending.truck`, the sign-off painted on the truck when it comes back at the
-  end (set it to `""` to leave the ending out).
+- `truck.side` fits about 16 letters before it gets small.
+- `ending.sign` is the back of the title's tag, shown once every gift has been
+  opened. Keep it as short as a sign-off (set it to `""` to leave the ending out).
 - Leave a value `""` to hide it where the file's comments say that is allowed.
 
 ## 3. The songs
