@@ -27,11 +27,11 @@ export const config = {
        "seaside"  the sea, a little sailboat, and sand */
   scene: "sky" as "sky" | "meadow" | "dusk" | "seaside",
   // What the title at the top sits on, so it reads against any background:
-  //   "bare"    a patch of paper the sky was not painted over
-  //   "ribbon"  a ribbon with two tails
   //   "tag"     a gift tag hanging on a string
+  //   "ribbon"  a ribbon with two tails
   //   "cloud"   a cloud
-  titleStyle: "bare" as "bare" | "ribbon" | "tag" | "cloud",
+  //   "bare"    a patch of paper the sky was not painted over
+  titleStyle: "tag" as "tag" | "ribbon" | "cloud" | "bare",
   // The small things that move in the background: a hot-air balloon, a bird
   // that lands on the box, butterflies, fireflies, a sailing boat. `false`
   // leaves the page still.

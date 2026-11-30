@@ -120,6 +120,20 @@ export const groundShadow: Draw = (pen) => {
   pen.wash(oval(52, 6.6, 30, 2.8), INK.shade, { a: 0.3, raw: true, miss: 0.6 });
 };
 
+/** The road the truck drives on: a pencil line, a dashed one under it, and a
+ *  little grass at the verge. `w` is how wide to draw it, in CSS pixels. */
+export function road(w: number): Draw {
+  return (pen) => {
+    const r = rng(13);
+    pen.line([[-10, 3], [w * 0.5, 3.6], [w + 10, 3]], { w: 1.1, a: 0.5 });
+    for (let x = 8; x < w; x += 34) pen.line([[x, 11], [x + 14, 11.2]], { w: 1, a: 0.32, wobble: 0.3 });
+    for (let i = 0; i < Math.round(w / 90); i++) {
+      const x = r() * w;
+      for (const d of [-3, 0, 3]) pen.line([[x + d * 0.4, 3], [x + d, -3 - r() * 3]], { color: INK.sage, w: 0.9, a: 0.6 });
+    }
+  };
+}
+
 /* --------------------------------------------------------------- the box */
 
 export const BOX_VB: VB = [0, 0, 170, 170];
@@ -1131,7 +1145,7 @@ export function backdrop(w: number, h: number, scene: Scene = "sky"): Draw {
     const mill = windmillSpot(w, h, scene);
     const skip: [number, number] | undefined = mill ? [mill.x - 14 * u, mill.x + 14 * u] : undefined;
     // how far in from each side the corners are allowed to grow
-    const reach = Math.min(w * 0.3, 190);
+    const reach = Math.min(w * 0.3, w > h ? 330 : 190);
     const corners = (base: number, seed: number) => {
       garden(pen, base, u, reach / u, seed, (x) => x);
       garden(pen, base, u, reach / u, seed + 1, (x) => w - x);

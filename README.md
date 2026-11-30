@@ -32,7 +32,7 @@
 | **Movie night** | Two tickets. Tear a stub off and it opens a text to you, already typed. |
 | **Flowers** | A bunch of tulips that comes up close and turns slowly. Drag to spin it. |
 
-Everything can be picked up and flung, cards pull down to close, and a tap on bare paper throws a few petals. Pick the background it's all painted on: a sky, a meadow, dusk, or the seaside. Each has a little life in it: a small town on the horizon, a hot-air balloon drifting over, a bird that lands on the box and waits for it to be opened. Each drawing draws itself, pencil first and then the paint, the way it would be made by hand.
+Everything can be picked up and flung, cards pull down to close, and a tap on bare paper throws a few petals. Pick the background it's all painted on: a sky, a meadow, dusk, or the seaside. Each has a little life in it: a town on the horizon with a windmill turning, a hot-air balloon drifting over, a bird that lands on the box and waits for it to be opened. Their name hangs at the top on a gift tag. Each drawing draws itself, pencil first and then the paint, the way it would be made by hand.
 
 ## Make one
 
@@ -98,6 +98,8 @@ That reads your config and tells you in plain words what's still a sample, what'
 **The background.** Set `scene` in the config to `"sky"`, `"meadow"`, `"dusk"` or `"seaside"`. To try one without editing anything, add it to the address: `?scene=dusk`. Each scene has something moving in it (a paper plane, butterflies, fireflies and a shooting star when you tap the sky, a boat under sail); `extras: false` keeps the page still.
 
 <p align="center"><img src="docs/scenes.png" width="100%" alt="The same open care package on four painted backgrounds: sky, meadow, dusk and seaside"></p>
+
+**The title.** It hangs on a gift tag by default. `titleStyle` in the config can also be `"ribbon"`, `"cloud"` or `"bare"`; `?title=ribbon` on the address tries one.
 
 **Your own record sleeve.** Put a square picture in `public/` and set `song.cover: "/cover.jpg"`. Left empty, the sleeve is painted for you with the song's title on it.
 

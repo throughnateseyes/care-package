@@ -755,6 +755,9 @@
   position: relative;
   z-index: 5;
   margin: 0 0 12px;
+  /* clear of the close button, and broken evenly when it runs to two lines */
+  padding: 0 26px;
+  text-wrap: balance;
   text-align: center;
   font-weight: 500;
   font-size: 30px;
@@ -1720,5 +1723,21 @@ div.cp-env-page,
 @media (prefers-reduced-motion: reduce) {
   .cp-header[data-title="tag"] .cp-title-box {
     animation: none;
+  }
+}
+
+/* the road: as wide as the window, not the stage */
+.cp-road {
+  position: absolute;
+  left: 50%;
+  width: 100vw;
+  margin-left: -50vw;
+  pointer-events: none;
+}
+
+/* a short screen: a smaller tag */
+@media (max-height: 640px) {
+  .cp-header[data-title="tag"] .cp-title-box {
+    padding: 30px 22px 12px;
   }
 }
