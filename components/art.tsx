@@ -64,10 +64,16 @@ export const FlowersGift = () => <Drawing draw={D.giftFlowers} vb={D.GIFT_VB} se
 
 /* ------------------------------------------------------- the whole sheet */
 
-/** The paper the page is painted on: a sky washed across the top. Painted
- *  once for the window's size, again if the window changes shape. */
+/** The paper the page is painted on: the scene picked in the config.
+ *  Painted once for the window's size, again if the window changes shape. */
 export function Backdrop() {
   const [size, setSize] = useState<[number, number] | null>(null);
+  const [scene, setScene] = useState<D.Scene>(config.scene);
+  // ?scene=dusk on the address tries a scene without editing the config
+  useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get("scene") as D.Scene | null;
+    if (want && D.SCENES.includes(want)) setScene(want);
+  }, []);
   useEffect(() => {
     let t = 0;
     const read = () => setSize((s) => (s && s[0] === window.innerWidth && Math.abs(s[1] - window.innerHeight) < 120 ? s : [window.innerWidth, window.innerHeight]));
@@ -82,7 +88,7 @@ export function Backdrop() {
       window.removeEventListener("resize", later);
     };
   }, []);
-  const draw = useMemo(() => (size ? D.backdrop(size[0], size[1]) : null), [size]);
+  const draw = useMemo(() => (size ? D.backdrop(size[0], size[1], scene) : null), [size, scene]);
   if (!size || !draw) return null;
   return (
     <div className="cp-backdrop" aria-hidden>

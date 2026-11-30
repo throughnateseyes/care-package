@@ -34,6 +34,9 @@ type Props = {
   style?: React.CSSProperties;
   /** what it is, for screen readers. Left out, the drawing is decoration. */
   label?: string;
+  /** called once, when it has finished drawing itself in (or at once, if it
+   *  does not draw in) */
+  onDrawn?: () => void;
 };
 
 const MAX_DPR = 3;
@@ -85,7 +88,9 @@ function fontsFor(el: HTMLElement) {
   return faces;
 }
 
-const Drawing = forwardRef<DrawingHandle, Props>(function Drawing({ draw, vb, seed = 1, drawIn = 0, delay = 0, className, style, label }, ref) {
+const Drawing = forwardRef<DrawingHandle, Props>(function Drawing({ draw, vb, seed = 1, drawIn = 0, delay = 0, className, style, label, onDrawn }, ref) {
+  const onDrawnRef = useRef(onDrawn);
+  onDrawnRef.current = onDrawn;
   const el = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef(draw);
   drawRef.current = draw;
@@ -164,10 +169,11 @@ const Drawing = forwardRef<DrawingHandle, Props>(function Drawing({ draw, vb, se
 
   // drawing itself in
   useEffect(() => {
-    if (drawIn <= 0) return;
+    if (drawIn <= 0) return void onDrawnRef.current?.();
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       progress.current = 1;
       renderRef.current();
+      onDrawnRef.current?.();
       return;
     }
     let raf = 0;
@@ -180,6 +186,7 @@ const Drawing = forwardRef<DrawingHandle, Props>(function Drawing({ draw, vb, se
         renderRef.current();
       }
       if (p < 1) raf = requestAnimationFrame(tick);
+      else onDrawnRef.current?.();
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);

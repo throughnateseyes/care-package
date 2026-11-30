@@ -27,6 +27,11 @@ just say "fine".
 
 Do not ask about anything else up front. The rest has good defaults.
 
+One thing worth offering once they have seen it: the background. `scene` can
+be `"sky"`, `"meadow"`, `"dusk"` or `"seaside"`. Adding `?scene=dusk` to the
+address previews one without editing the config, and `docs/scenes.png` shows
+all four.
+
 ## 2. Rules for the words
 
 - **Use their words, not yours.** Fix typos if asked. Do not rewrite, polish or
@@ -97,6 +102,7 @@ Tell them to open the link on their own phone first, sound on, before sending.
 | To change | Edit |
 |---|---|
 | Any word, name, song, or the letter | `care-package.config.ts` |
+| The background | `scene` in `care-package.config.ts` (to paint a new one, add it to `backdrop` in `components/drawings.ts`) |
 | A drawing (the truck, the box, a gift, the dinner table) | `components/drawings.ts` |
 | The colours everything is painted with | `INK` in `components/marks.ts` |
 | The typeface | `app/page.tsx` (one Google Font, needs an italic) |

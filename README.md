@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/delivery.gif" width="300" alt="A little truck drives in with a name on its side and drops off a gift box. The box opens, five gifts float out, and one opens into a candlelit table for two.">
+  <img src="docs/delivery.gif" width="300" alt="A little truck drives in with a name on its side and drops off a gift box. The box opens, five gifts float out, and the flowers come up close and turn.">
 </p>
 
 <h1 align="center">care package</h1>
@@ -30,9 +30,9 @@
 | **A song** | A record in a painted sleeve. It plays when they pick it up. |
 | **Dinner, on you** | A table for two that they set themselves: tap the candle to light it, tap each glass to pour. |
 | **Movie night** | Two tickets. Tear a stub off and it opens a text to you, already typed. |
-| **Flowers** | Tap them and petals go everywhere. |
+| **Flowers** | A bunch of tulips that comes up close and turns slowly. Drag to spin it. |
 
-Everything can be picked up and flung, cards pull down to close, and a tap on bare paper throws a few petals. Each drawing draws itself, pencil first and then the paint, the way it would be made by hand.
+Everything can be picked up and flung, cards pull down to close, and a tap on bare paper throws a few petals. Pick the background it's all painted on: a sky, a meadow, dusk, or the seaside. Each drawing draws itself, pencil first and then the paint, the way it would be made by hand.
 
 ## Make one
 
@@ -94,6 +94,10 @@ That reads your config and tells you in plain words what's still a sample, what'
 **Why it starts with "tap anywhere".** Phones don't let a page play sound until it's been touched. The first tap starts the music.
 
 **A handwritten letter.** The best version. Photograph each page straight on in good light, save them as JPEGs in `public/letter/`, and list them in `letter.photos`: `["/letter/page-1.jpg", "/letter/page-2.jpg"]`. Photos replace the typed letter, and they can tap a page to read it full screen.
+
+**The background.** Set `scene` in the config to `"sky"`, `"meadow"`, `"dusk"` or `"seaside"`. To try one without editing anything, add it to the address: `?scene=dusk`.
+
+<p align="center"><img src="docs/scenes.png" width="100%" alt="The same open care package on four painted backgrounds: sky, meadow, dusk and seaside"></p>
 
 **Your own record sleeve.** Put a square picture in `public/` and set `song.cover: "/cover.jpg"`. Left empty, the sleeve is painted for you with the song's title on it.
 

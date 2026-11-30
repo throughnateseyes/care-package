@@ -64,6 +64,8 @@ export default function Lab() {
       {cell("petals", 60, <div style={{ display: "flex", gap: 6 }}>{[1, 2, 3].map((i) => <div key={i} style={{ width: 16 }}><Drawing draw={D.petal(i)} vb={D.PETAL_VB} seed={i} /></div>)}</div>)}
       {cell("cloud", 220, <Drawing draw={D.cloud} vb={D.CLOUD_VB} seed={18} />)}
       {cell("shadow", 120, <Drawing draw={D.groundShadow} vb={D.SHADOW_VB} seed={19} />)}
+      {cell("bouquet, in the round", 200, <Drawing draw={D.bouquet(0.6)} vb={D.BOUQUET_VB} seed={50} drawIn={drawIn} />)}
+      {D.SCENES.map((sc) => cell(`scene: ${sc}`, 230, <div style={{ background: "#f7f0e4", outline: "1px solid #e6dccb" }}><Drawing draw={D.backdrop(390, 720, sc)} vb={[0, 0, 390, 720]} seed={40} /></div>))}
     </main>
   );
 }

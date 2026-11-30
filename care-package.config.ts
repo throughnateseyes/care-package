@@ -19,6 +19,14 @@ export const config = {
   to,
   from,
 
+  /* ── the background ─────────────────────────────────────────────────────
+     What the page is painted on. One of:
+       "sky"      a pale blue sky and clouds
+       "meadow"   sky, a sun, and green hills with flowers
+       "dusk"     lilac, rose and gold, with a moon and the first stars
+       "seaside"  the sea, a little sailboat, and sand */
+  scene: "sky" as "sky" | "meadow" | "dusk" | "seaside",
+
   /* ── the link preview ───────────────────────────────────────────────────
      What shows when you paste the link into a message. */
   page: {
@@ -30,14 +38,14 @@ export const config = {
      A line waits on screen, they tap, a truck brings the box. */
   intro: {
     line: "a little delivery is on its way",
-    tap: "tap anywhere ♡",
+    tap: "tap anywhere",
   },
   truck: {
     side: `for ${to}`, // painted on the truck; keep it short (about 12 letters)
     honk: "beep beep ♡",
   },
   box: {
-    openIt: "open it ♡",
+    openIt: "open it",
     title: `for ${to}`, // writes itself at the top once the truck has left
     afterOpen: "a little care package. tap anything.",
     replay: "watch it arrive again",
@@ -62,7 +70,7 @@ export const config = {
     // to light it, tap each glass to pour. These are the words along the way.
     table: {
       reserved: "reserved", // lettered on the little card on the table
-      light: "light the candle ♡",
+      light: "light the candle",
       pour: "now pour two glasses",
       toast: "to us ♡",
     },
@@ -103,7 +111,7 @@ export const config = {
     youtubeId: "LwtgRAge4B4", // Our Own Summer · The Black Skirts
     volume: 0.7,
     length: "5:08", // shown until the real length loads
-    credit: "turn your sound up ♡",
+    credit: "turn your sound up",
     // A square picture for the record sleeve, e.g. "/cover.jpg" for a file you
     // put in /public. Leave it "" for a painted sleeve with the title on it.
     cover: "",
@@ -129,10 +137,12 @@ export const config = {
   },
 
   /* ── gift 5: flowers ────────────────────────────────────────────────────
-     Tapping the bouquet throws a handful of petals. */
+     Tapping the bouquet brings it up close, turning slowly; they can spin
+     it with a finger. */
   flowers: {
     label: "flowers",
-    note: "for you ♡",
+    note: "these are for you ♡",
+    turn: "drag to turn them", // the hint under them; "" hides it
   },
 };
 
