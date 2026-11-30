@@ -1741,3 +1741,23 @@ div.cp-env-page,
     padding: 30px 22px 12px;
   }
 }
+
+/* -------------------------------------------------------------- the ending
+   While the truck is back, the gifts and the box fade away behind it and
+   cannot be pressed; they come back when it has gone. */
+.cp-encore {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+.cp-gift,
+.cp-box,
+.cp-replay {
+  transition: opacity 0.7s ease;
+}
+/* !important: the box and gifts carry an opacity of their own, set inline */
+.cp-root[data-ending] :is(.cp-gift, .cp-box, .cp-replay) {
+  opacity: 0.12 !important;
+  pointer-events: none;
+}

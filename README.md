@@ -32,7 +32,7 @@
 | **Movie night** | Two tickets. Tear a stub off and it opens a text to you, already typed. |
 | **Flowers** | A bunch of tulips that comes up close and turns slowly. Drag to spin it. |
 
-Everything can be picked up and flung, cards pull down to close, and a tap on bare paper throws a few petals. Pick the background it's all painted on: a sky, a meadow, dusk, or the seaside. Each has a little life in it: a town on the horizon with a windmill turning, a hot-air balloon drifting over, a bird that lands on the box and waits for it to be opened. Their name hangs at the top on a gift tag. Each drawing draws itself, pencil first and then the paint, the way it would be made by hand.
+Everything can be picked up and flung, cards pull down to close, and a tap on bare paper throws a few petals. When the last gift has been opened, the truck drives back through with your sign-off painted on its side. Pick the background it's all painted on: a sky, a meadow, dusk, or the seaside. Each has a little life in it: a town on the horizon with a windmill turning, a hot-air balloon drifting over, a bird that lands on the box and waits for it to be opened. Their name hangs at the top on a gift tag. Each drawing draws itself, pencil first and then the paint, the way it would be made by hand.
 
 ## Make one
 
