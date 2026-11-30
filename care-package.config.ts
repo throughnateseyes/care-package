@@ -57,7 +57,9 @@ export const config = {
   box: {
     openIt: "open it",
     title: `for ${to}`, // writes itself at the top once the truck has left
-    afterOpen: "a little care package. tap anything.",
+    // A second, smaller line under the name. Left empty on purpose: the name
+    // is enough, and nobody needs telling that gifts can be tapped.
+    afterOpen: "",
     replay: "watch it arrive again",
   },
 

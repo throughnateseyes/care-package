@@ -506,6 +506,7 @@ function Title({
   const header = phase === "arrived" || phase === "opening" || phase === "open";
   const back = side === "back";
   const canTurn = ended && phase === "open";
+  const line = back ? config.ending.line : config.box.afterOpen;
   return (
     <>
       <AnimatePresence>
@@ -545,10 +546,13 @@ function Title({
                 </h1>
                 {kind === "bare" && <Sprig seed={44} height={70} lean={0.55} grow delay={0.95} className="cp-title-sprig r" />}
               </div>
+              {/* the second line: the last word on the back; on the front only
+                  if the config gives one. The tag keeps room for it either
+                  way (care-package.css), so it never changes size. */}
               <AnimatePresence>
-                {phase === "open" && (
-                  <motion.p className="cp-hand cp-subhead" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: 1.1, duration: 0.8 } }}>
-                    {back ? config.ending.line : config.box.afterOpen}
+                {phase === "open" && line && (
+                  <motion.p key={side} className="cp-hand cp-subhead" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: back ? 0.12 : 1.1, duration: 0.7 } }}>
+                    {line}
                   </motion.p>
                 )}
               </AnimatePresence>
