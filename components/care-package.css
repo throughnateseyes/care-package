@@ -1664,21 +1664,34 @@ div.cp-env-page,
 .cp-title-box .cp-subhead {
   color: #6f5e57;
 }
+/* The title's size is a variable because the face sizes itself from it. */
+.cp-header {
+  --cp-title-size: clamp(33px, min(11.5vw, 8vh), 56px);
+  --cp-sub-size: min(17px, 3.8vh);
+}
+.cp-header[data-title="ribbon"] {
+  --cp-title-size: clamp(28px, min(9.4vw, 7vh), 46px);
+}
+.cp-header:is([data-title="tag"], [data-title="cloud"]) {
+  --cp-title-size: clamp(28px, min(9.6vw, 7vh), 46px);
+}
 .cp-header .cp-title-word {
-  font-size: clamp(33px, min(11.5vw, 8vh), 56px);
+  font-size: var(--cp-title-size);
+}
+.cp-title-box .cp-subhead {
+  font-size: var(--cp-sub-size);
+  line-height: 1.4;
 }
 
 /* bare paper: room round the words for the dry patch */
 .cp-header[data-title="bare"] .cp-title-face {
+  --cp-pad-y: 10px;
   padding: 4px 16px 6px;
 }
 
 /* ribbon: the title on the band; the second line under it, on a strip of its own */
 .cp-header[data-title="ribbon"] .cp-title-face {
   padding: 9px 62px 22px;
-}
-.cp-header[data-title="ribbon"] .cp-title-word {
-  font-size: clamp(28px, min(9.4vw, 7vh), 46px);
 }
 .cp-header[data-title="ribbon"] .cp-subhead {
   position: absolute;
@@ -1691,6 +1704,7 @@ div.cp-env-page,
 
 /* tag: hung from the top of the page on a string, and it sways */
 .cp-header[data-title="tag"] .cp-title-face {
+  --cp-pad-y: 50px;
   padding: 34px 30px 16px;
 }
 .cp-header[data-title="tag"] .cp-title-box {
@@ -1707,9 +1721,6 @@ div.cp-env-page,
   background: #8a766d;
   z-index: -2;
 }
-.cp-header[data-title="tag"] .cp-title-word {
-  font-size: clamp(28px, min(9.6vw, 7vh), 46px);
-}
 @keyframes cp-tag-sway {
   from { transform: rotate(-0.9deg); }
   to { transform: rotate(0.9deg); }
@@ -1717,10 +1728,8 @@ div.cp-env-page,
 
 /* cloud */
 .cp-header[data-title="cloud"] .cp-title-face {
+  --cp-pad-y: 50px;
   padding: 30px 44px 20px;
-}
-.cp-header[data-title="cloud"] .cp-title-word {
-  font-size: clamp(28px, min(9.6vw, 7vh), 46px);
 }
 @media (prefers-reduced-motion: reduce) {
   .cp-header[data-title="tag"] .cp-title-box {
@@ -1740,6 +1749,7 @@ div.cp-env-page,
 /* a short screen: a smaller tag */
 @media (max-height: 640px) {
   .cp-header[data-title="tag"] .cp-title-face {
+    --cp-pad-y: 42px;
     padding: 30px 22px 12px;
   }
 }
@@ -1752,6 +1762,18 @@ div.cp-env-page,
   display: flex;
   flex-direction: column;
   align-items: center;
+  /* ONE SIZE, ALWAYS: tall enough for the name and a second line, and wide
+     enough to look like a tag, whether or not the second line is there. The
+     front has only the name, centred in that room; the back fills it. So the
+     tag never grows or shrinks, on arrival or when it turns over. */
+  justify-content: center;
+  min-height: calc(var(--cp-pad-y, 0px) + 1.14 * var(--cp-title-size) + 1.4 * var(--cp-sub-size));
+  min-width: calc(var(--cp-title-size) * 7.2);
+}
+/* the ribbon's second line hangs below it, so it reserves nothing */
+.cp-header[data-title="ribbon"] .cp-title-face {
+  min-height: 0;
+  min-width: 0;
 }
 .cp-title-face[data-turns="true"] {
   pointer-events: auto;
