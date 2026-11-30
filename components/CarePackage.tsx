@@ -141,9 +141,9 @@ export default function CarePackage() {
   const reduced = useRef(false);
   const scene = useScene();
   // THE ENDING. When the last of the five gifts has been opened and its card
-  // put away, everything steps back and the truck comes through once more.
-  // Once a visit: watching the delivery again does not replay it.
-  const [ending, setEnding] = useState<"no" | "playing" | "done">("no");
+  // put away, the title's tag turns over to show who it is from, and the bird
+  // comes back to sit on it (Title, below). Nothing else on the page moves.
+  const [ended, setEnded] = useState(false);
   const [stars, setStars] = useState<{ id: number; x: number; y: number }[]>([]);
 
   // One player, two songs (useSong.ts says why one): "wind of tomorrow" from
@@ -226,10 +226,10 @@ export default function CarePackage() {
   }, [phase]);
 
   useEffect(() => {
-    if (ending !== "no" || phase !== "open" || card || opened.size < ORDER.length || !config.ending.truck) return;
-    const id = window.setTimeout(() => setEnding(reduced.current ? "done" : "playing"), 1500);
+    if (ended || phase !== "open" || card || opened.size < ORDER.length || !config.ending.sign) return;
+    const id = window.setTimeout(() => setEnded(true), 1500);
     return () => window.clearTimeout(id);
-  }, [ending, phase, card, opened]);
+  }, [ended, phase, card, opened]);
 
   const replay = useCallback(() => {
     setCard(null);
@@ -275,10 +275,9 @@ export default function CarePackage() {
     <main
       className="cp-root"
       data-card={card ? card.id : undefined}
-      data-ending={ending === "playing" || undefined}
       // a tap on bare paper, once the box is open, throws a few petals
       onPointerDown={(e) => {
-        if (phase !== "open" || card || ending === "playing") return;
+        if (phase !== "open" || card) return;
         if ((e.target as HTMLElement).closest("button, a, .cp-gift, .cp-box")) return;
         sfx.tick();
         // at dusk, a tap on the sky is a shooting star
@@ -300,7 +299,7 @@ export default function CarePackage() {
       <DriftingPetals />
 
       <div className="cp-stage" ref={stage.ref}>
-        <Title phase={phase} ready={tapReady} onBegin={begin} scene={scene} ended={ending === "done"} />
+        <Title phase={phase} ready={tapReady} onBegin={begin} scene={scene} ended={ended} still={reduced.current} onTurned={bloomAt} />
 
         <Delivery
           key={run}
@@ -312,19 +311,6 @@ export default function CarePackage() {
           setPhase={setPhase}
           onOpened={bloomAt}
         />
-
-        {ending === "playing" && (
-          <Encore
-            W={W}
-            H={H}
-            L={L}
-            onHonk={(x, y) => {
-              sfx.sparkle();
-              bloomAt(x, y);
-            }}
-            onDone={() => setEnding("done")}
-          />
-        )}
 
         {phase === "open" &&
           ORDER.map((id, i) => (
@@ -452,15 +438,74 @@ function usePlacement(holder: React.RefObject<HTMLDivElement | null>, place: "in
  * the top of the page, where it stays. Saying it twice in the first ten
  * seconds made both of them smaller.
  */
-function Title({ phase, ready, onBegin, scene, ended }: { phase: Phase; ready: boolean; onBegin: () => void; scene: Scene; ended: boolean }) {
+function Title({
+  phase,
+  ready,
+  onBegin,
+  scene,
+  ended,
+  still,
+  onTurned,
+}: {
+  phase: Phase;
+  ready: boolean;
+  onBegin: () => void;
+  scene: Scene;
+  ended: boolean;
+  still: boolean;
+  onTurned: (x: number, y: number) => void;
+}) {
   // ?title=tag on the address tries a treatment without editing the config
   const [kind, setKind] = useState<TitleStyle>(config.titleStyle);
   useEffect(() => {
     const want = new URLSearchParams(window.location.search).get("title") as TitleStyle | null;
     if (want && TITLE_STYLES.includes(want)) setKind(want);
   }, []);
+
+  // THE TAG HAS A BACK. At the ending it turns over: it narrows to nothing,
+  // the words are changed while it is edge on, and it widens again. A squash
+  // across, not a 3D rotation, because that is all a flat tag turning on its
+  // string looks like from the front. After that, a tap turns it either way.
+  const face = useRef<HTMLDivElement>(null);
+  const [side, setSide] = useState<"front" | "back">("front");
+  const turning = useRef(false);
+  const turn = useCallback(
+    async (to: "front" | "back", celebrate = false) => {
+      const el = face.current;
+      if (turning.current) return;
+      if (!el || still) return void setSide(to);
+      turning.current = true;
+      sfx.tick();
+      await animate(el, { scaleX: 0 }, { duration: 0.2, ease: [0.5, 0, 1, 0.6] });
+      setSide(to);
+      await animate(el, { scaleX: 1 }, { duration: 0.34, ease: [0.2, 0.9, 0.3, 1.25] });
+      turning.current = false;
+      if (celebrate) {
+        const r = el.getBoundingClientRect();
+        sfx.sparkle();
+        onTurned(r.left + r.width / 2, r.top + r.height * 0.5);
+      }
+    },
+    [still, onTurned],
+  );
+  // the bird comes first, and the tag turns as it lands
+  const [bird, setBird] = useState<"coming" | "sitting" | null>(null);
+  const did = useRef(false);
+  useEffect(() => {
+    if (!ended || did.current) return;
+    did.current = true;
+    if (still) {
+      setBird("sitting");
+      setSide("back");
+      return;
+    }
+    setBird("coming");
+  }, [ended, still]);
+
   const intro = phase === "intro";
   const header = phase === "arrived" || phase === "opening" || phase === "open";
+  const back = side === "back";
+  const canTurn = ended && phase === "open";
   return (
     <>
       <AnimatePresence>
@@ -482,26 +527,54 @@ function Title({ phase, ready, onBegin, scene, ended }: { phase: Phase; ready: b
       {header && (
         <header className="cp-header" data-title={kind}>
           <div className="cp-title-box">
-            <TitlePlate kind={kind} scene={scene} bleed={kind === "bare" ? 20 : kind === "cloud" ? 14 : 0} />
-            <div className="cp-title">
-              {kind === "bare" && <Sprig seed={31} height={80} lean={-0.5} grow delay={0.7} className="cp-title-sprig l" />}
-              <h1 className="cp-title-word">{config.box.title}</h1>
-              {kind === "bare" && <Sprig seed={44} height={70} lean={0.55} grow delay={0.95} className="cp-title-sprig r" />}
+            <div
+              ref={face}
+              className="cp-title-face"
+              data-turns={canTurn}
+              role={canTurn ? "button" : undefined}
+              tabIndex={canTurn ? 0 : undefined}
+              aria-label={canTurn ? "turn the tag over" : undefined}
+              onClick={() => canTurn && void turn(back ? "front" : "back")}
+              onKeyDown={(e) => canTurn && (e.key === "Enter" || e.key === " ") && void turn(back ? "front" : "back")}
+            >
+              <TitlePlate kind={kind} scene={scene} bleed={kind === "bare" ? 20 : kind === "cloud" ? 14 : 0} />
+              <div className="cp-title">
+                {kind === "bare" && <Sprig seed={31} height={80} lean={-0.5} grow delay={0.7} className="cp-title-sprig l" />}
+                <h1 className="cp-title-word" aria-live="polite">
+                  {back ? config.ending.sign : config.box.title}
+                </h1>
+                {kind === "bare" && <Sprig seed={44} height={70} lean={0.55} grow delay={0.95} className="cp-title-sprig r" />}
+              </div>
+              <AnimatePresence>
+                {phase === "open" && (
+                  <motion.p className="cp-hand cp-subhead" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: 1.1, duration: 0.8 } }}>
+                    {back ? config.ending.line : config.box.afterOpen}
+                  </motion.p>
+                )}
+              </AnimatePresence>
             </div>
-            <AnimatePresence>
-              {phase === "open" && (
-                // after the ending, the line under the title is the last word
-                <motion.p
-                  key={ended ? "end" : "open"}
-                  className="cp-hand cp-subhead"
-                  aria-live="polite"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0, transition: { delay: ended ? 0.2 : 1.1, duration: 0.8 } }}
-                >
-                  {ended ? config.ending.line : config.box.afterOpen}
-                </motion.p>
-              )}
-            </AnimatePresence>
+            {bird && (
+              <motion.div
+                className="cp-tag-bird"
+                initial={still ? false : { x: "55vw", y: "-16vh", opacity: 0 }}
+                animate={{ x: 0, y: 0, opacity: 1 }}
+                transition={{ duration: 1.9, ease: [0.2, 0.7, 0.3, 1] }}
+                onAnimationComplete={() => {
+                  if (bird !== "coming") return;
+                  setBird("sitting");
+                  sfx.chirp();
+                  void turn("back", true);
+                }}
+              >
+                <Bird
+                  state={bird}
+                  onPoke={() => {
+                    sfx.chirp();
+                    buzz(6);
+                  }}
+                />
+              </motion.div>
+            )}
           </div>
         </header>
       )}
@@ -863,106 +936,6 @@ function Delivery({
           </motion.p>
         )}
       </AnimatePresence>
-    </div>
-  );
-}
-
-/* --------------------------------------------------------------- encore */
-
-/**
- * The truck, once more, with something else painted on its side. It drives
- * in, stops in the middle, honks, and goes. While it is here the gifts and
- * the box fade back (care-package.css: data-ending) so it has the page to
- * itself. Same truck, same road, same sounds as the delivery.
- */
-function Encore({ W, H, L, onHonk, onDone }: { W: number; H: number; L: Layout; onHonk: (x: number, y: number) => void; onDone: () => void }) {
-  const truckW = L.truckW;
-  const truckH = (truckW * 190) / 370;
-  const truckY = H * L.roadY - (truckH * 179) / 190;
-  const stopX = W / 2 - truckW * 0.52;
-  const tx = useMotionValue(-9999);
-  const truckRef = useRef<HTMLDivElement>(null);
-  const [moving, setMoving] = useState(true);
-  const [braking, setBraking] = useState(false);
-  const [honk, setHonk] = useState(false);
-  const done = useRef(onDone);
-  done.current = onDone;
-  const honked = useRef(onHonk);
-  honked.current = onHonk;
-
-  useEffect(() => {
-    const r = (19 / 370) * truckW;
-    return tx.on("change", (v) => {
-      const deg = ((v / r) * 180) / Math.PI;
-      truckRef.current?.querySelectorAll<HTMLElement>(".cp-wheel").forEach((el) => (el.style.transform = `rotate(${deg}deg)`));
-    });
-  }, [tx, truckW]);
-
-  useEffect(() => {
-    let alive = true;
-    const side = Math.max(0, (window.innerWidth - W) / 2);
-    const go = async () => {
-      const from = -side - truckW - 30;
-      tx.set(from);
-      await wait(500); // the page gets a moment to clear first
-      if (!alive) return;
-      await animate(tx, stopX, { duration: 1.7 + (stopX - from) / 1400, ease: [0.18, 0.7, 0.28, 1] });
-      if (!alive) return;
-      setMoving(false);
-      setBraking(true);
-      await wait(450);
-      if (!alive) return;
-      setHonk(true);
-      sfx.honk();
-      buzz(12);
-      const box = truckRef.current?.getBoundingClientRect();
-      if (box) honked.current(box.left + box.width * 0.4, box.top + box.height * 0.2);
-      await wait(2600);
-      if (!alive) return;
-      setBraking(false);
-      setMoving(true);
-      const to = W + side + 40;
-      await animate(tx, to, { duration: 1.1 + (to - stopX) / 1400, ease: [0.5, 0, 0.9, 0.5] });
-      if (alive) done.current();
-    };
-    void go();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return (
-    <div className="cp-encore" aria-hidden>
-      <motion.div className="cp-road" style={{ top: H * L.roadY - 2 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}>
-        <Road />
-      </motion.div>
-      <motion.div className="cp-truck-shadow" style={{ x: tx, top: H * L.roadY - truckW * 0.022, width: truckW * 0.86, left: truckW * 0.1 }}>
-        <Shadow seed={31} long />
-      </motion.div>
-      <motion.div ref={truckRef} className="cp-truck" data-moving={moving} data-braking={braking} style={{ x: tx, top: truckY, width: truckW }}>
-        <Truck doorOpen={false} side={config.ending.truck} />
-        <AnimatePresence>
-          {honk && (
-            <motion.span
-              className="cp-honk cp-hand"
-              initial={{ opacity: 0, y: 8, scale: 0.8, rotate: -6 }}
-              animate={{ opacity: 1, y: 0, scale: 1, rotate: -4 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ type: "spring", stiffness: 400, damping: 18 }}
-            >
-              {config.ending.honk}
-            </motion.span>
-          )}
-        </AnimatePresence>
-        {moving && (
-          <span className="cp-exhaust" aria-hidden>
-            <i />
-            <i />
-            <i />
-          </span>
-        )}
-      </motion.div>
     </div>
   );
 }

@@ -1669,12 +1669,12 @@ div.cp-env-page,
 }
 
 /* bare paper: room round the words for the dry patch */
-.cp-header[data-title="bare"] .cp-title-box {
+.cp-header[data-title="bare"] .cp-title-face {
   padding: 4px 16px 6px;
 }
 
 /* ribbon: the title on the band; the second line under it, on a strip of its own */
-.cp-header[data-title="ribbon"] .cp-title-box {
+.cp-header[data-title="ribbon"] .cp-title-face {
   padding: 9px 62px 22px;
 }
 .cp-header[data-title="ribbon"] .cp-title-word {
@@ -1690,8 +1690,10 @@ div.cp-env-page,
 }
 
 /* tag: hung from the top of the page on a string, and it sways */
-.cp-header[data-title="tag"] .cp-title-box {
+.cp-header[data-title="tag"] .cp-title-face {
   padding: 34px 30px 16px;
+}
+.cp-header[data-title="tag"] .cp-title-box {
   transform-origin: 50% -30vh;
   animation: cp-tag-sway 5.5s ease-in-out infinite alternate;
 }
@@ -1714,7 +1716,7 @@ div.cp-env-page,
 }
 
 /* cloud */
-.cp-header[data-title="cloud"] .cp-title-box {
+.cp-header[data-title="cloud"] .cp-title-face {
   padding: 30px 44px 20px;
 }
 .cp-header[data-title="cloud"] .cp-title-word {
@@ -1737,27 +1739,47 @@ div.cp-env-page,
 
 /* a short screen: a smaller tag */
 @media (max-height: 640px) {
-  .cp-header[data-title="tag"] .cp-title-box {
+  .cp-header[data-title="tag"] .cp-title-face {
     padding: 30px 22px 12px;
   }
 }
 
 /* -------------------------------------------------------------- the ending
-   While the truck is back, the gifts and the box fade away behind it and
-   cannot be pressed; they come back when it has gone. */
-.cp-encore {
+   The words and their plate are one piece, the face, so the face can turn
+   over (CarePackage.tsx: Title) while the string and the sway stay put. */
+.cp-title-face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.cp-title-face[data-turns="true"] {
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cp-title-face:focus-visible {
+  outline: 2px solid var(--cp-rose);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+/* the bird, come back to sit on the tag's top edge */
+.cp-tag-bird {
   position: absolute;
-  inset: 0;
-  z-index: 12;
-  pointer-events: none;
+  right: 13%;
+  bottom: calc(100% - 5px);
+  width: 34px;
+  pointer-events: auto;
 }
-.cp-gift,
-.cp-box,
-.cp-replay {
-  transition: opacity 0.7s ease;
+.cp-header[data-title="cloud"] .cp-tag-bird {
+  bottom: calc(100% - 16px);
+  right: 30%;
 }
-/* !important: the box and gifts carry an opacity of their own, set inline */
-.cp-root[data-ending] :is(.cp-gift, .cp-box, .cp-replay) {
-  opacity: 0.12 !important;
-  pointer-events: none;
+.cp-header[data-title="bare"] .cp-tag-bird {
+  bottom: calc(100% + 6px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp-bird[data-state="sitting"] {
+    animation: none;
+  }
 }

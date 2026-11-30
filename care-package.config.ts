@@ -62,12 +62,11 @@ export const config = {
   },
 
   /* ── the ending ─────────────────────────────────────────────────────────
-     Once all five gifts have been opened, the truck drives back through.
-     Set `truck` to "" to leave the ending out. */
+     Once all five gifts have been opened, the title's tag turns over. This
+     is what is written on its back. Set `sign` to "" to leave the ending out. */
   ending: {
-    truck: `love, ${from}`, // painted on the truck this time
-    honk: "beep beep ♡",
-    line: "that's everything, for now ♡", // then this replaces the line under the title
+    sign: `love, ${from}`, // no ♡ here: at this size it falls back to another font
+    line: "that's everything, for now",
   },
 
   /* ── the redeem buttons ─────────────────────────────────────────────────
