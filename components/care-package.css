@@ -755,6 +755,9 @@
   position: relative;
   z-index: 5;
   margin: 0 0 12px;
+  /* clear of the close button, and broken evenly when it runs to two lines */
+  padding: 0 26px;
+  text-wrap: balance;
   text-align: center;
   font-weight: 500;
   font-size: 30px;
@@ -1418,6 +1421,14 @@ div.cp-env-page,
   will-change: transform;
 }
 
+/* the windmill's sails */
+.cp-sails > div {
+  animation: cp-turn 14s linear infinite;
+}
+@keyframes cp-turn {
+  to { transform: rotate(360deg); }
+}
+
 /* the balloon: across the sky in a few minutes, rising a little as it goes */
 .cp-balloon {
   left: 0;
@@ -1635,4 +1646,98 @@ div.cp-env-page,
 /* nothing behind an open card needs to move */
 .cp-root[data-card] .cp-world * {
   animation-play-state: paused;
+}
+
+/* ---------------------------------------------------- the title's plate
+   The title sits ON something (art.tsx: TitlePlate), so it is never lost
+   against the sky. The box wraps the words; the plate is drawn to its size. */
+.cp-title-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.cp-title-plate {
+  position: absolute;
+  z-index: -1;
+}
+.cp-title-box .cp-subhead {
+  color: #6f5e57;
+}
+.cp-header .cp-title-word {
+  font-size: clamp(33px, min(11.5vw, 8vh), 56px);
+}
+
+/* bare paper: room round the words for the dry patch */
+.cp-header[data-title="bare"] .cp-title-box {
+  padding: 4px 16px 6px;
+}
+
+/* ribbon: the title on the band; the second line under it, on a strip of its own */
+.cp-header[data-title="ribbon"] .cp-title-box {
+  padding: 9px 62px 22px;
+}
+.cp-header[data-title="ribbon"] .cp-title-word {
+  font-size: clamp(28px, min(9.4vw, 7vh), 46px);
+}
+.cp-header[data-title="ribbon"] .cp-subhead {
+  position: absolute;
+  top: calc(100% + 2px);
+  white-space: nowrap;
+  padding: 1px 12px 2px;
+  border-radius: 10px;
+  background: rgba(251, 246, 236, 0.86);
+}
+
+/* tag: hung from the top of the page on a string, and it sways */
+.cp-header[data-title="tag"] .cp-title-box {
+  padding: 34px 30px 16px;
+  transform-origin: 50% -30vh;
+  animation: cp-tag-sway 5.5s ease-in-out infinite alternate;
+}
+.cp-header[data-title="tag"] .cp-title-box::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 0.7px);
+  bottom: calc(100% - 15px);
+  width: 1.4px;
+  height: 60vh;
+  background: #8a766d;
+  z-index: -2;
+}
+.cp-header[data-title="tag"] .cp-title-word {
+  font-size: clamp(28px, min(9.6vw, 7vh), 46px);
+}
+@keyframes cp-tag-sway {
+  from { transform: rotate(-0.9deg); }
+  to { transform: rotate(0.9deg); }
+}
+
+/* cloud */
+.cp-header[data-title="cloud"] .cp-title-box {
+  padding: 30px 44px 20px;
+}
+.cp-header[data-title="cloud"] .cp-title-word {
+  font-size: clamp(28px, min(9.6vw, 7vh), 46px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp-header[data-title="tag"] .cp-title-box {
+    animation: none;
+  }
+}
+
+/* the road: as wide as the window, not the stage */
+.cp-road {
+  position: absolute;
+  left: 50%;
+  width: 100vw;
+  margin-left: -50vw;
+  pointer-events: none;
+}
+
+/* a short screen: a smaller tag */
+@media (max-height: 640px) {
+  .cp-header[data-title="tag"] .cp-title-box {
+    padding: 30px 22px 12px;
+  }
 }

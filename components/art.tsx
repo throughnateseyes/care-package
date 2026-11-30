@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { config } from "@/care-package.config";
 import Drawing from "./Drawing";
 import * as D from "./drawings";
@@ -98,6 +98,31 @@ export function Backdrop({ scene }: { scene: D.Scene }) {
   return (
     <div className="cp-backdrop" aria-hidden>
       <Drawing draw={draw} vb={[0, 0, size[0], size[1]]} seed={40} />
+    </div>
+  );
+}
+
+/**
+ * What the title sits on (drawings.ts: titlePlate). It fills the box the
+ * words make, plus `bleed` pixels all round, and is drawn again whenever that
+ * box changes size: when the second line arrives, or the name is longer.
+ */
+export function TitlePlate({ kind, scene, bleed = 0 }: { kind: D.TitleStyle; scene: D.Scene; bleed?: number }) {
+  const el = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<[number, number] | null>(null);
+  useEffect(() => {
+    const box = el.current;
+    if (!box) return;
+    const read = () => setSize((s) => (s && s[0] === box.clientWidth && s[1] === box.clientHeight ? s : [box.clientWidth, box.clientHeight]));
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
+  const draw = useMemo(() => (size ? D.titlePlate(kind, size[0], size[1], scene) : null), [kind, size, scene]);
+  return (
+    <div ref={el} className="cp-title-plate" style={{ inset: -bleed }} aria-hidden>
+      {size && draw && <Drawing draw={draw} vb={[0, 0, size[0], size[1]]} seed={45} />}
     </div>
   );
 }

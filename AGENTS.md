@@ -103,6 +103,7 @@ Tell them to open the link on their own phone first, sound on, before sending.
 | To change | Edit |
 |---|---|
 | Any word, name, song, or the letter | `care-package.config.ts` |
+| What the title sits on | `titleStyle` in `care-package.config.ts` (`?title=ribbon` previews one) |
 | The background | `scene` in `care-package.config.ts` (to paint a new one, add it to `backdrop` in `components/drawings.ts`) |
 | What moves in the background | `components/World.tsx`, and "the world" at the end of `components/care-package.css` |
 | A drawing (the truck, the box, a gift, the dinner table) | `components/drawings.ts` |

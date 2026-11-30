@@ -1,10 +1,12 @@
 "use client";
 
 import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { config, type GiftId } from "@/care-package.config";
 import { Bloom, DriftingPetals, Sprig } from "./Breath";
-import { Backdrop, BoxBody, BoxLid, Clouds, DinnerGift, EnvelopeGift, FlowersGift, MusicGift, Shadow, TicketsGift, Truck, useScene } from "./art";
+import { Backdrop, BoxBody, BoxLid, Clouds, DinnerGift, EnvelopeGift, FlowersGift, MusicGift, Shadow, TicketsGift, TitlePlate, Truck, useScene } from "./art";
+import Drawing from "./Drawing";
+import { TITLE_STYLES, road, type Scene, type TitleStyle } from "./drawings";
 import { Card, DinnerCard, LetterCard, MovieCard, MusicCard } from "./cards";
 import FlowerMoment from "./FlowerMoment";
 import World, { Bird, ShootingStar } from "./World";
@@ -62,19 +64,26 @@ function layoutFor(W: number, H: number, wide: boolean): Layout {
       giftS: Math.min(H * 0.21, W * 0.14, 160),
       truckW: Math.min(W * 0.4, H * 0.6, 380),
     };
+  // On a short phone the title's tag reaches further down the screen, so the
+  // rows of gifts start below it and close up a little, never under it.
+  const g = Math.min(W * 0.3, H * 0.15, 140);
+  const tag = Math.max(28, H * 0.054) + 112;
+  const y1 = Math.max(0.262, (tag + g / 2 + 4) / H);
+  const y2 = Math.max(0.45, y1 + (g * 0.98) / H);
+  const y3 = Math.max(0.575, y2 + (g * 0.72) / H);
   return {
     slots: {
       // mirrored pairs: each left gift has a right twin at 1 − x, same y
-      dinner: { x: 0.26, y: 0.262 },
-      movie: { x: 0.74, y: 0.262 },
-      letter: { x: 0.5, y: 0.45 },
-      music: { x: 0.235, y: 0.575 },
-      flowers: { x: 0.765, y: 0.575 },
+      dinner: { x: 0.26, y: y1 },
+      movie: { x: 0.74, y: y1 },
+      letter: { x: 0.5, y: y2 },
+      music: { x: 0.235, y: y3 },
+      flowers: { x: 0.765, y: y3 },
     },
     boxY: 0.75,
     roadY: 0.52,
     boxS: Math.min(W * 0.44, H * 0.24, 196),
-    giftS: Math.min(W * 0.3, H * 0.15, 140),
+    giftS: g,
     truckW: Math.min(W * 0.72, H * 0.42, 340),
   };
 }
@@ -280,7 +289,7 @@ export default function CarePackage() {
       <DriftingPetals />
 
       <div className="cp-stage" ref={stage.ref}>
-        <Title phase={phase} ready={tapReady} onBegin={begin} />
+        <Title phase={phase} ready={tapReady} onBegin={begin} scene={scene} />
 
         <Delivery
           key={run}
@@ -419,7 +428,13 @@ function usePlacement(holder: React.RefObject<HTMLDivElement | null>, place: "in
  * the top of the page, where it stays. Saying it twice in the first ten
  * seconds made both of them smaller.
  */
-function Title({ phase, ready, onBegin }: { phase: Phase; ready: boolean; onBegin: () => void }) {
+function Title({ phase, ready, onBegin, scene }: { phase: Phase; ready: boolean; onBegin: () => void; scene: Scene }) {
+  // ?title=tag on the address tries a treatment without editing the config
+  const [kind, setKind] = useState<TitleStyle>(config.titleStyle);
+  useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get("title") as TitleStyle | null;
+    if (want && TITLE_STYLES.includes(want)) setKind(want);
+  }, []);
   const intro = phase === "intro";
   const header = phase === "arrived" || phase === "opening" || phase === "open";
   return (
@@ -441,19 +456,22 @@ function Title({ phase, ready, onBegin }: { phase: Phase; ready: boolean; onBegi
       </AnimatePresence>
 
       {header && (
-        <header className="cp-header">
-          <div className="cp-title">
-            <Sprig seed={31} height={80} lean={-0.5} grow delay={0.7} className="cp-title-sprig l" />
-            <h1 className="cp-title-word">{config.box.title}</h1>
-            <Sprig seed={44} height={70} lean={0.55} grow delay={0.95} className="cp-title-sprig r" />
+        <header className="cp-header" data-title={kind}>
+          <div className="cp-title-box">
+            <TitlePlate kind={kind} scene={scene} bleed={kind === "bare" ? 20 : kind === "cloud" ? 14 : 0} />
+            <div className="cp-title">
+              {kind === "bare" && <Sprig seed={31} height={80} lean={-0.5} grow delay={0.7} className="cp-title-sprig l" />}
+              <h1 className="cp-title-word">{config.box.title}</h1>
+              {kind === "bare" && <Sprig seed={44} height={70} lean={0.55} grow delay={0.95} className="cp-title-sprig r" />}
+            </div>
+            <AnimatePresence>
+              {phase === "open" && (
+                <motion.p className="cp-hand cp-subhead" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: 1.1, duration: 0.8 } }}>
+                  {config.box.afterOpen}
+                </motion.p>
+              )}
+            </AnimatePresence>
           </div>
-          <AnimatePresence>
-            {phase === "open" && (
-              <motion.p className="cp-hand cp-subhead" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: 1.1, duration: 0.8 } }}>
-                {config.box.afterOpen}
-              </motion.p>
-            )}
-          </AnimatePresence>
         </header>
       )}
     </>
@@ -687,6 +705,14 @@ function Delivery({
 
   return (
     <div className="cp-delivery" data-visible={visible}>
+      {/* a road, only for as long as there is a truck on it */}
+      <AnimatePresence>
+        {truckOn && (
+          <motion.div className="cp-road" style={{ top: H * L.roadY - 2 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.9 } }} transition={{ duration: 0.5 }} aria-hidden>
+            <Road />
+          </motion.div>
+        )}
+      </AnimatePresence>
       {/* the road: only a soft line of shade, where the truck's shadow lives */}
       {truckOn && (
         <motion.div className="cp-truck-shadow" style={{ x: tx, top: H * L.roadY - truckW * 0.022, width: truckW * 0.86, left: truckW * 0.1 }} aria-hidden>
@@ -808,6 +834,12 @@ function Delivery({
       </AnimatePresence>
     </div>
   );
+}
+
+function Road() {
+  const [w] = useState(() => (typeof window === "undefined" ? 400 : window.innerWidth));
+  const draw = useMemo(() => road(w), [w]);
+  return <Drawing draw={draw} vb={[0, -8, w, 24]} seed={46} />;
 }
 
 /* ----------------------------------------------------------------- gift */

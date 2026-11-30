@@ -34,6 +34,7 @@ if (config.truck.side.length > 16) warnings.push(`The truck says "${config.truck
 // background
 if (!["sky", "meadow", "dusk", "seaside"].includes(config.scene)) problems.push(`scene is "${config.scene}". It must be one of "sky", "meadow", "dusk", "seaside".`);
 
+if (!["bare", "ribbon", "tag", "cloud"].includes(config.titleStyle)) problems.push(`titleStyle is "${config.titleStyle}". It must be one of "bare", "ribbon", "tag", "cloud".`);
 if (typeof config.extras !== "boolean") problems.push("`extras` must be true or false.");
 
 // letter
