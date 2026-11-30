@@ -31,6 +31,9 @@ if (config.to === "sam") warnings.push('`to` is still "sam". Set it to their nam
 if (config.from === "alex") warnings.push('`from` is still "alex". Set it to yours.');
 if (config.truck.side.length > 16) warnings.push(`The truck says "${config.truck.side}" (${config.truck.side.length} letters). It shrinks to fit, but past about 16 it gets small.`);
 
+// background
+if (!["sky", "meadow", "dusk", "seaside"].includes(config.scene)) problems.push(`scene is "${config.scene}". It must be one of "sky", "meadow", "dusk", "seaside".`);
+
 // letter
 const L = config.letter;
 if (L.photos.length) {

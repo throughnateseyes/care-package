@@ -6,6 +6,7 @@ import { config, type GiftId } from "@/care-package.config";
 import { Bloom, DriftingPetals, Sprig } from "./Breath";
 import { Backdrop, BoxBody, BoxLid, Clouds, DinnerGift, EnvelopeGift, FlowersGift, MusicGift, Shadow, TicketsGift, Truck } from "./art";
 import { Card, DinnerCard, LetterCard, MovieCard, MusicCard } from "./cards";
+import FlowerMoment from "./FlowerMoment";
 import { useJukebox } from "./useJukebox";
 import { sfx } from "./sfx";
 
@@ -63,9 +64,9 @@ function layoutFor(W: number, H: number, wide: boolean): Layout {
   return {
     slots: {
       // mirrored pairs: each left gift has a right twin at 1 − x, same y
-      dinner: { x: 0.26, y: 0.25 },
-      movie: { x: 0.74, y: 0.25 },
-      letter: { x: 0.5, y: 0.445 },
+      dinner: { x: 0.26, y: 0.262 },
+      movie: { x: 0.74, y: 0.262 },
+      letter: { x: 0.5, y: 0.45 },
       music: { x: 0.235, y: 0.575 },
       flowers: { x: 0.765, y: 0.575 },
     },
@@ -127,7 +128,6 @@ export default function CarePackage() {
   const [card, setCard] = useState<{ id: GiftId; from: { x: number; y: number } } | null>(null);
   const [opened, setOpened] = useState<Set<GiftId>>(new Set());
   const [blooms, setBlooms] = useState<{ id: number; x: number; y: number; n: number }[]>([]);
-  const [flowerNote, setFlowerNote] = useState(0);
   const reduced = useRef(false);
 
   // One player, two songs (useSong.ts says why one): "wind of tomorrow" from
@@ -222,15 +222,15 @@ export default function CarePackage() {
       const from = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       buzz(8);
       if (id === "flowers") {
+        // the flowers do not open into a card: they are handed over
         sfx.sparkle();
         bloomAt(from.x, from.y);
-        setFlowerNote((n) => n + 1);
       } else {
         // the record starts the moment they pick it up; no play button
         if (id === "music") jb.playSong();
         sfx.open();
-        setCard({ id, from });
       }
+      setCard({ id, from });
       setOpened((s) => new Set(s).add(id));
     },
     [bloomAt, jb],
@@ -291,7 +291,6 @@ export default function CarePackage() {
               instant={instant}
               opened={opened.has(id)}
               onOpen={openGift}
-              note={id === "flowers" ? flowerNote : 0}
             />
           ))}
 
@@ -299,7 +298,7 @@ export default function CarePackage() {
           {phase === "open" && (
             <motion.button
               type="button"
-              className="cp-replay cp-hand"
+              className="cp-replay cp-cue"
               onClick={replay}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1, transition: { delay: instant ? 1.2 : 3.2, duration: 0.8 } }}
@@ -316,7 +315,8 @@ export default function CarePackage() {
       ))}
 
       <AnimatePresence>
-        {card && (
+        {card?.id === "flowers" && <FlowerMoment key="flowers" from={card.from} onClose={closeCard} />}
+        {card && card.id !== "flowers" && (
           <Card key={card.id} label={LABEL[card.id]} from={card.from} onClose={closeCard} wide={card.id === "dinner" || card.id === "letter"}>
             {card.id === "dinner" && <DinnerCard onToast={bloomAt} />}
             {card.id === "movie" && <MovieCard />}
@@ -421,7 +421,7 @@ function Title({ phase, ready, onBegin }: { phase: Phase; ready: boolean; onBegi
           >
             <Sprig seed={31} height={96} lean={-0.15} grow delay={0.4} className="cp-begin-sprig" />
             <span className="cp-hand cp-begin-line">{config.intro.line}</span>
-            {ready && <span className="cp-hand cp-begin-label">{config.intro.tap}</span>}
+            {ready && <span className="cp-cue cp-begin-label">{config.intro.tap}</span>}
           </motion.button>
         )}
       </AnimatePresence>
@@ -757,7 +757,7 @@ function Delivery({
       <AnimatePresence>
         {phase === "arrived" && (
           <motion.p
-            className="cp-hand cp-open-hint"
+            className="cp-cue cp-open-hint"
             style={{ top: boxY + boxS * 0.5 + 8 }}
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0, transition: { delay: 0.3 } }}
@@ -782,7 +782,6 @@ function Gift({
   instant,
   opened,
   onOpen,
-  note,
 }: {
   id: GiftId;
   i: number;
@@ -792,7 +791,6 @@ function Gift({
   instant: boolean;
   opened: boolean;
   onOpen: (id: GiftId, el: HTMLElement) => void;
-  note: number;
 }) {
   const size = L.giftS;
   const slot = L.slots[id];
@@ -844,7 +842,7 @@ function Gift({
       >
       <Tag type="button" className="cp-gift-btn" data-gift={id} style={{ animationDelay: `${-i * 0.9}s` }} onClick={(e) => !dragged.current && onOpen(id, e.currentTarget)} aria-label={LABEL[id]}>
         <Art />
-        {opened && id !== "flowers" && (
+        {opened && (
           <motion.span
             className="cp-gift-heart"
             initial={{ scale: 0 }}
@@ -857,19 +855,6 @@ function Gift({
         )}
       </Tag>
       </motion.div>
-      <AnimatePresence>
-        {note > 0 && (
-          <motion.span
-            key={note}
-            className="cp-hand cp-flower-note"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: [0, 1, 1, 0], y: [6, 0, 0, -6] }}
-            transition={{ duration: 3.2, times: [0, 0.12, 0.8, 1] }}
-          >
-            {config.flowers.note}
-          </motion.span>
-        )}
-      </AnimatePresence>
     </motion.div>
   );
 }

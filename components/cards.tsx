@@ -227,7 +227,7 @@ export function MovieCard() {
         </motion.div>
       </div>
       {c.tear && (
-        <motion.p className="cp-hand cp-tear-hint" {...rise(2)}>
+        <motion.p className="cp-cue cp-tear-hint" {...rise(2)}>
           {c.tear} →
         </motion.p>
       )}
@@ -324,8 +324,8 @@ export function MusicCard({ song, dock }: { song: Song; dock: (el: HTMLElement |
           </div>
         </div>
       </motion.div>
-      <p className="cp-credit" aria-live="polite">
-        {nudge && !song.playing ? "tap the record sleeve to start it ♡" : c.credit}
+      <p className="cp-cue cp-credit" aria-live="polite">
+        {nudge && !song.playing ? "tap the record sleeve to start it" : c.credit}
       </p>
     </>
   );
@@ -463,8 +463,8 @@ export function LetterCard() {
                   <img src={src} alt={`a handwritten letter from ${config.from}, page ${i + 2}`} className="cp-letter-img" draggable={false} />
                 </motion.button>
               ))}
-              <motion.p className="cp-hand cp-letter-hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1 }}>
-                tap to read it up close ♡
+              <motion.p className="cp-cue cp-letter-hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1 }}>
+                tap to read it up close
               </motion.p>
             </>
           ) : (
@@ -512,7 +512,7 @@ function LetterViewer({ src, onClose }: { src: string; onClose: () => void }) {
           <path d="M3 3 L9 9 M9 3 L3 9" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" />
         </svg>
       </button>
-      <p className="cp-hand cp-viewer-hint">{zoomed ? "tap to see the whole page" : "tap to zoom in"}</p>
+      <p className="cp-cue cp-viewer-hint">{zoomed ? "tap to see the whole page" : "tap to zoom in"}</p>
     </motion.div>
   );
 }

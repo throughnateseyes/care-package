@@ -33,6 +33,9 @@ export default function DinnerScene({ onToast }: { onToast?: (x: number, y: numb
   const box = useRef<HTMLDivElement>(null);
   const [on, setOn] = useState({ lit: false, left: false, right: false });
   const toasted = useRef(false);
+  // the words under the table wait until the table has finished drawing
+  // itself: "light the candle" means nothing before there is a candle
+  const [drawn, setDrawn] = useState(false);
 
   const draw = useCallback((pen: Pen) => dinner(table.current, words.reserved)(pen), [words.reserved]);
 
@@ -92,12 +95,13 @@ export default function DinnerScene({ onToast }: { onToast?: (x: number, y: numb
   return (
     <>
       <div className="cp-dinner" ref={box}>
-        <Drawing ref={canvas} draw={draw} vb={DINNER_VB} seed={8} drawIn={1.5} delay={0.3} label="A table for two at night, a candle and two glasses on it" />
+        <Drawing ref={canvas} draw={draw} vb={DINNER_VB} seed={8} drawIn={1.5} delay={0.3} onDrawn={() => setDrawn(true)} label="A table for two at night, a candle and two glasses on it" />
         <button type="button" className="cp-dinner-hit" style={zone(108, 152)} onClick={() => pour("left")} aria-label="pour the first glass" aria-pressed={on.left} />
         <button type="button" className="cp-dinner-hit" style={zone(152, 188)} onClick={light} aria-label={on.lit ? "blow out the candle" : "light the candle"} aria-pressed={on.lit} />
         <button type="button" className="cp-dinner-hit" style={zone(188, 232)} onClick={() => pour("right")} aria-label="pour the second glass" aria-pressed={on.right} />
       </div>
-      <p className="cp-hand cp-dinner-hint" key={hint} aria-live="polite">
+      {/* an instruction until the table is set, then the toast, in the sender's voice */}
+      <p className={`${ready ? "cp-hand" : "cp-cue"} cp-dinner-hint`} key={hint} aria-live="polite" data-shown={drawn}>
         {hint}
       </p>
     </>

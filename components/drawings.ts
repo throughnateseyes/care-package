@@ -365,10 +365,24 @@ export const giftEnvelope: Draw = (pen) => {
   seal(pen, 60, 71, 10.5);
 };
 
+/** A tulip's cup, as an outline: centred on (x, y), `s` times life size,
+ *  leaning `tilt` degrees. */
+const cup = (x: number, y: number, s: number, tilt: number): P[] =>
+  turn(([[-9, -2], [-10, -12], [-6, -18], [-2, -11], [0, -19], [2, -11], [6, -18], [10, -12], [9, -2], [5, 6], [0, 8], [-5, 6]] as P[]).map(([px, py]) => [x + px * s, y + py * s] as P), tilt, x, y);
+
+/** One tulip bloom, painted. */
+function tulip(pen: Pen, x: number, y: number, s: number, tilt: number, color: string) {
+  const b = cup(x, y, s, tilt);
+  pen.paper(b);
+  pen.line(b, { closed: true, w: 1.1 });
+  pen.wash(b, color, { a: 0.72, miss: 1 });
+  pen.wash(cup(x + 1.5 * s, y + 2 * s, s * 0.62, tilt), color, { a: 0.4, miss: 0.6 });
+  pen.line(turn([[x - 4 * s, y + 5 * s], [x - 5 * s, y - 7 * s], [x, y - 18 * s]], tilt, x, y), { w: 0.8, a: 0.5 });
+  pen.line(turn([[x + 4 * s, y + 5 * s], [x + 5 * s, y - 7 * s], [x, y - 18 * s]], tilt, x, y), { w: 0.8, a: 0.5 });
+}
+
 /** Flowers: three tulips in paper, tied with twine. */
 export const giftFlowers: Draw = (pen) => {
-  const cup = (x: number, y: number, s: number, tilt: number): P[] =>
-    turn(([[-9, -2], [-10, -12], [-6, -18], [-2, -11], [0, -19], [2, -11], [6, -18], [10, -12], [9, -2], [5, 6], [0, 8], [-5, 6]] as P[]).map(([px, py]) => [x + px * s, y + py * s] as P), tilt, x, y);
   const blooms: [number, number, number, number, string][] = [[42, 38, 1, -16, INK.blush], [80, 40, 1, 15, INK.butter], [61, 28, 1.12, 2, INK.rose]];
   const wrap: P[] = [[28, 60], [28, 60], [44, 68], [60, 64], [76, 68], [92, 60], [92, 60], [61, 114], [59, 114]];
 
@@ -378,15 +392,7 @@ export const giftFlowers: Draw = (pen) => {
   pen.wash([[70, 70], [82, 54], [94, 48], [86, 62], [74, 73]], INK.sage, { a: 0.7 });
   pen.line([[48, 71], [38, 54], [30, 44]], { color: INK.sage, w: 0.9, a: 0.8 });
   pen.line([[72, 71], [84, 56], [94, 48]], { color: INK.sage, w: 0.9, a: 0.8 });
-  for (const [x, y, s, tilt, c] of blooms) {
-    const b = cup(x, y, s, tilt);
-    pen.paper(b);
-    pen.line(b, { closed: true, w: 1.1 });
-    pen.wash(b, c, { a: 0.72, miss: 1 });
-    pen.wash(cup(x + 1.5, y + 2, s * 0.62, tilt), c, { a: 0.4, miss: 0.6 });
-    pen.line(turn([[x - 4 * s, y + 5 * s], [x - 5 * s, y - 7 * s], [x, y - 18 * s]], tilt, x, y), { w: 0.8, a: 0.5 });
-    pen.line(turn([[x + 4 * s, y + 5 * s], [x + 5 * s, y - 7 * s], [x, y - 18 * s]], tilt, x, y), { w: 0.8, a: 0.5 });
-  }
+  for (const [x, y, s, tilt, c] of blooms) tulip(pen, x, y, s, tilt, c);
   pen.paper(wrap);
   pen.line(wrap, { closed: true, twice: true });
   pen.wash(wrap, INK.ochre, { a: 0.22 });
@@ -399,6 +405,109 @@ export const giftFlowers: Draw = (pen) => {
   pen.line([[60, 95], [55, 104]], { color: INK.umber, w: 1.1 });
   pen.line([[60, 95], [66, 105]], { color: INK.umber, w: 1.1 });
 };
+
+/* ------------------------------------------- the bouquet, in the round */
+
+export const BOUQUET_VB: VB = [0, 0, 240, 318];
+
+// Where each flower stands, as if looking down on the bunch: how far round
+// (`a`, radians), how far out from the middle (`r`) and how high (`y`).
+const BLOOMS: { a: number; r: number; y: number; s: number; c: string }[] = [
+  { a: 0, r: 0, y: 62, s: 1.5, c: INK.rose },
+  { a: 0.3, r: 30, y: 88, s: 1.32, c: INK.blush },
+  { a: 2.4, r: 31, y: 94, s: 1.3, c: INK.butter },
+  { a: 4.5, r: 29, y: 82, s: 1.34, c: INK.rose },
+  { a: 1.35, r: 52, y: 120, s: 1.16, c: INK.butter },
+  { a: 2.95, r: 54, y: 126, s: 1.14, c: INK.blush },
+  { a: 4.1, r: 51, y: 116, s: 1.18, c: INK.blush },
+  { a: 5.65, r: 53, y: 124, s: 1.14, c: INK.rose },
+];
+const LEAVES = [0.85, 2.0, 3.55, 5.0, 6.0];
+
+/**
+ * The bouquet as a thing with a back: seven tulips standing in a ring inside
+ * a cone of paper, seen from `theta` radians round it. Turning `theta` turns
+ * the bunch. Each flower is placed in the round, then drawn flat where it
+ * lands, back ones first, so the near ones cover the far ones. A tulip looks
+ * much the same from every side, which is what lets this work.
+ *
+ * Nothing here is a 3D engine: it is the same pen, asked for a new drawing at
+ * each angle, the way an animator redraws a turning thing frame by frame.
+ */
+export function bouquet(theta: number): Draw {
+  return (pen) => {
+    const cx = 120, rimY = 180, rx = 58, ry = 11, tipY = 302;
+    const rim = (phi: number): P => [cx + Math.sin(phi) * rx, rimY + Math.cos(phi) * ry];
+
+    // the inside of the paper, behind everything
+    pen.wash(oval(cx, rimY, rx, ry), INK.umber, { a: 0.3, raw: true, miss: 0.4 });
+    pen.line(oval(cx, rimY, rx, ry, 0.5, 1), { straight: true, w: 1 });
+
+    // everything that stands in the cone, far to near
+    type Item = { z: number; draw: () => void };
+    const items: Item[] = [];
+    for (const b of BLOOMS) {
+      const A = b.a + theta, z = Math.cos(A) * b.r, k = 1 + z / 420;
+      const x = cx + Math.sin(A) * b.r * k, y = b.y + z * 0.1;
+      const tilt = Math.sin(A) * b.r * 0.48;
+      items.push({
+        z,
+        draw: () => {
+          pen.line([[x, y + 6 * b.s], [x - Math.sin(A) * b.r * 0.2, y + 42], [cx + Math.sin(A) * b.r * 0.22, rimY + 4]], { color: INK.sage, w: 2, a: 0.9 });
+          tulip(pen, x, y, b.s * k, tilt, b.c);
+        },
+      });
+    }
+    for (const a of LEAVES) {
+      const A = a + theta, z = Math.cos(A) * 56, s = Math.sin(A);
+      // a leaf is a blade: seen flat it is wide, seen edge on it is a line
+      const wide = 2.5 + 7.5 * Math.abs(Math.cos(A));
+      const base: P = [cx + s * 34, rimY + 2], mid: P = [cx + s * 58, 146 + z * 0.08], tip: P = [cx + s * 74, 108 + z * 0.1];
+      items.push({
+        z: z - 4,
+        draw: () => {
+          pen.wash([base, [mid[0] - wide, mid[1] + 3], tip, [mid[0] + wide, mid[1] - 3]], INK.sage, { a: 0.62, miss: 0.8 });
+          pen.line([base, mid, tip], { color: INK.sage, w: 0.9, a: 0.8 });
+        },
+      });
+    }
+    items.sort((p, q) => p.z - q.z).forEach((i) => i.draw());
+
+    // the paper, in front
+    const frontRim = oval(cx, rimY, rx, ry, 0, 0.5);
+    const cone: P[] = [...frontRim, [cx - 2, tipY], [cx + 2, tipY]];
+    pen.paper(cone, { raw: true });
+    pen.wash(cone, INK.ochre, { a: 0.2, raw: true, miss: 0.8 });
+    pen.wash([[cx + 14, rimY + 10], rim(Math.PI / 2), [cx + 2, tipY], [cx, tipY]], INK.umber, { a: 0.16, ...poly });
+    // two coloured sheets wrapped round it: they travel as it turns
+    for (const [from, to, c, a] of [[0.15, 1.55, INK.blush, 0.46], [3.3, 4.45, INK.butter, 0.4]] as const) {
+      const seen: P[] = [];
+      for (let i = 0; i <= 14; i++) {
+        const phi = theta + from + ((to - from) * i) / 14;
+        if (Math.cos(phi) > 0) seen.push(rim(phi));
+      }
+      if (seen.length < 2) continue;
+      pen.wash([...seen, [cx + 1, tipY], [cx - 1, tipY]], c, { a, raw: true, miss: 0.6 });
+      pen.line([seen[0], [cx, tipY - 2]], { w: 0.9, a: 0.55 });
+      pen.line([seen[seen.length - 1], [cx, tipY - 2]], { w: 0.9, a: 0.55 });
+    }
+    pen.line([rim(-Math.PI / 2), [cx - 1, tipY]], { twice: true });
+    pen.line([rim(Math.PI / 2), [cx + 1, tipY]], { twice: true });
+    pen.line(frontRim, { straight: true, w: 1.1 });
+
+    // twine, twice round, and its bow going round with the rest
+    const ty = 256, tr = rx * (1 - (ty - rimY) / (tipY - rimY));
+    pen.line(oval(cx, ty, tr, 4.4, 0, 0.5), { straight: true, color: INK.umber, w: 1.5 });
+    pen.line(oval(cx, ty + 4, tr - 2, 4, 0, 0.5), { straight: true, color: INK.umber, w: 1.3 });
+    const B = theta + 0.85;
+    if (Math.cos(B) > -0.15) {
+      const bx = cx + Math.sin(B) * tr, by = ty + 2 + Math.cos(B) * 4.4, f = 0.35 + 0.65 * Math.max(0, Math.cos(B));
+      pen.line([[bx, by], [bx - 13 * f, by - 9], [bx - 16 * f, by + 2], [bx, by], [bx + 13 * f, by - 9], [bx + 16 * f, by + 2], [bx, by]], { color: INK.umber, w: 1.2 });
+      pen.line([[bx, by], [bx - 7 * f, by + 16]], { color: INK.umber, w: 1.2 });
+      pen.line([[bx, by], [bx + 8 * f, by + 17]], { color: INK.umber, w: 1.2 });
+    }
+  };
+}
 
 /* ------------------------------------------------------- small and loose */
 
@@ -457,15 +566,111 @@ export const cloud: Draw = (pen) => {
   pen.line([...edge, edge[0], edge[1]], { w: 0.9, a: 0.4 });
 };
 
-/** The sheet the whole page is painted on: a pale sky washed across the top,
- *  its lower edge left soft and uneven. In CSS pixels. */
-export function backdrop(w: number, h: number): Draw {
+/* ------------------------------------------------------------ the scenes */
+
+export type Scene = "sky" | "meadow" | "dusk" | "seaside";
+export const SCENES: Scene[] = ["sky", "meadow", "dusk", "seaside"];
+
+/**
+ * The sheet the whole page is painted on, in CSS pixels. Four of them, picked
+ * by `scene` in care-package.config.ts. Each keeps the middle of the page
+ * mostly bare paper, because that is where the truck drives and the gifts
+ * float, and each keeps its colour pale enough that the words stay readable
+ * over it.
+ *
+ *   sky      a pale blue washed across the top
+ *   meadow   the same sky, a sun, and two green hills with flowers in them
+ *   dusk     lilac over rose over gold, a thin moon, the first stars
+ *   seaside  a band of sea with a little boat on it, and sand
+ */
+export function backdrop(w: number, h: number, scene: Scene = "sky"): Draw {
   return (pen) => {
     const r = rng(19);
+    const m = Math.min(w, h);
     const n = Math.max(8, Math.round(w / 60));
+    // a ragged line across the page, right to left, about `base` of the way down
     const edge = (base: number, amp: number): P[] => Array.from({ length: n + 1 }, (_, i) => [w + 30 - ((w + 60) * i) / n, h * base + (r() - 0.5) * h * amp] as P);
-    // one pass of a loaded brush across the top; where it stopped, it dried
-    pen.wash([[-30, -30], [w + 30, -30], ...edge(0.36, 0.02)], "#a6c1ee", { a: 0.4, miss: 0 });
+    const fromTop = (e: P[]): P[] => [[-30, -30], [w + 30, -30], ...e];
+    const toBottom = (e: P[]): P[] => [...e, [-30, h + 30], [w + 30, h + 30]];
+    const band = (top: P[], bottom: P[]): P[] => [...[...top].reverse(), ...bottom];
+
+    if (scene === "sky") {
+      // one pass of a loaded brush across the top; where it stopped, it dried
+      pen.wash(fromTop(edge(0.36, 0.02)), "#a6c1ee", { a: 0.4, miss: 0 });
+      return;
+    }
+
+    if (scene === "meadow") {
+      pen.wash(fromTop(edge(0.31, 0.02)), "#a6c1ee", { a: 0.36, miss: 0 });
+      // the sun: paper left bare, a ring of yellow round it
+      // tucked into the top left corner, clear of the title
+      const sx = Math.max(44, w * 0.1), sy = Math.max(44, h * 0.06), sr = m * 0.046;
+      pen.wash(oval(sx, sy, sr * 1.9), INK.butter, { a: 0.3, raw: true, flat: true, miss: 0 });
+      pen.paper(oval(sx, sy, sr));
+      pen.wash(oval(sx, sy, sr), INK.butter, { a: 0.5, raw: true, miss: 0.6 });
+      // two hills, the near one over the far one
+      const far = edge(0.815, 0.028), near = edge(0.9, 0.035);
+      pen.wash(toBottom(far), INK.sage, { a: 0.26, miss: 0 });
+      pen.wash(toBottom(near), INK.sage, { a: 0.34, miss: 0 });
+      // grass, in tufts along each crest, and flowers scattered below them
+      for (const crest of [far, near]) {
+        for (let i = 1; i < crest.length - 1; i++) {
+          if (r() < 0.35) continue;
+          const [x, y] = crest[i];
+          const gx = x + (r() - 0.5) * 30;
+          for (const d of [-5, 0, 5]) pen.line([[gx + d * 0.4, y + 3], [gx + d + (r() - 0.5) * 3, y - 7 - r() * 5]], { color: INK.sage, w: 1.1, a: 0.75 });
+        }
+      }
+      const flowers = Math.round(w / 20);
+      for (let i = 0; i < flowers; i++) {
+        const x = r() * w, y = h * (0.845 + r() * 0.14);
+        pen.line([[x, y + 9], [x + (r() - 0.5) * 3, y + 1]], { color: INK.sage, w: 0.9, a: 0.7 });
+        pen.dab(x, y, 3 + r() * 2.2, [INK.rose, INK.butter, INK.blush, INK.paper][i % 4], 0.9);
+      }
+      return;
+    }
+
+    if (scene === "dusk") {
+      const e1 = edge(0.15, 0.025), e2 = edge(0.27, 0.025), e3 = edge(0.38, 0.02);
+      pen.wash(fromTop(e1), "#a996d4", { a: 0.42, miss: 0 });
+      pen.wash(band(e1, e2), INK.blush, { a: 0.42, miss: 0 });
+      pen.wash(band(e2, e3), INK.butter, { a: 0.4, miss: 0 });
+      // a thin moon, and the first few stars, all of them bare paper
+      const mx = Math.max(40, w * 0.1), my = Math.max(42, h * 0.055), mr = m * 0.032;
+      pen.paper(oval(mx, my, mr));
+      pen.wash(oval(mx + mr * 0.45, my - mr * 0.2, mr * 0.92), "#a996d4", { a: 0.6, raw: true, miss: 0.2 });
+      const stars = Math.max(7, Math.round(w / 90));
+      for (let i = 0; i < stars; i++) pen.paper(oval(r() * w, h * (0.02 + r() * 0.13), 1 + r() * 0.9));
+      return;
+    }
+
+    // seaside
+    pen.wash(fromTop(edge(0.25, 0.008)), "#a6c1ee", { a: 0.32, miss: 0 });
+    const sx = Math.max(44, w * 0.1), sy = Math.max(44, h * 0.06), sr = m * 0.046;
+    pen.wash(oval(sx, sy, sr * 1.9), INK.butter, { a: 0.3, raw: true, flat: true, miss: 0 });
+    pen.paper(oval(sx, sy, sr));
+    pen.wash(oval(sx, sy, sr), INK.butter, { a: 0.5, raw: true, miss: 0.6 });
+    const horizon: P[] = [[w + 30, h * 0.255], [-30, h * 0.257]];
+    const shore = edge(0.39, 0.022);
+    pen.wash(toBottom(shore), INK.butter, { a: 0.16, miss: 0, flat: true });
+    pen.wash(band(horizon, shore), INK.blue, { a: 0.52, miss: 0 });
+    pen.wash(band(horizon, edge(0.31, 0.012)), INK.blue, { a: 0.22, miss: 0 });
+    // light on the water, and foam where it meets the sand: paper showing
+    for (let i = 0; i < Math.round(w / 28); i++) {
+      const x = r() * w, y = h * (0.275 + r() * 0.09), len = 10 + r() * 22;
+      pen.line([[x, y], [x + len, y + (r() - 0.5) * 1.5]], { color: INK.paper, w: 1.4, a: 0.7, wobble: 0.4 });
+    }
+    pen.line(shore, { color: INK.paper, w: 2.6, a: 0.9, wobble: 1 });
+    // a little boat on the horizon, and two gulls
+    const bx = w > h ? w * 0.635 : w * 0.5, by = h * 0.257, s = m * 0.034;
+    const sail: P[] = [[bx, by - s * 2.3], [bx + s * 1.1, by - s * 0.35], [bx, by - s * 0.35]];
+    const jib: P[] = [[bx - s * 0.15, by - s * 1.9], [bx - s * 0.95, by - s * 0.35], [bx - s * 0.15, by - s * 0.35]];
+    pen.paper(sail, poly);
+    pen.paper(jib, poly);
+    pen.line(sail, { closed: true, straight: true, w: 0.9 });
+    pen.line(jib, { closed: true, straight: true, w: 0.9 });
+    pen.wash([[bx - s * 1.1, by - s * 0.25], [bx + s * 1.2, by - s * 0.25], [bx + s * 0.8, by + s * 0.2], [bx - s * 0.8, by + s * 0.2]], INK.rose, { a: 0.8, miss: 0.3, ...poly });
+    for (const [gx, gy] of [[w * 0.3, h * 0.2], [w * 0.4, h * 0.175]]) pen.line([[gx - 7, gy], [gx - 3, gy - 4], [gx, gy], [gx + 3, gy - 4], [gx + 7, gy]], { w: 0.9, a: 0.6 });
   };
 }
 
