@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Four tiny sounds, synthesised, so there is nothing to download: the truck's
- * beep-beep, the door, the box landing, the lid popping, and a sparkle when
- * the gifts come out. All quiet — the song is the sound of this page; these
+ * A handful of tiny sounds, synthesised, so there is nothing to download: the
+ * truck's beep-beep, the door, the box landing, the lid popping, a sparkle
+ * when the gifts come out, and the small ones inside the cards. All quiet — the song is the sound of this page; these
  * are only there so the cartoon has weight. Nothing plays until the first
  * tap has unlocked audio, and a phone on silent plays none of it.
  */
@@ -60,6 +60,23 @@ export const sfx = {
   open() {
     tone(880, 0, 0.18, 0.03, "sine");
     tone(1320, 0.05, 0.22, 0.02, "sine");
+  },
+  tick() {
+    tone(1100, 0, 0.06, 0.02, "sine", 1500);
+  },
+  clink() {
+    tone(2093, 0, 0.5, 0.03, "sine");
+    tone(3136, 0.01, 0.4, 0.016, "sine");
+  },
+  pour() {
+    tone(420, 0, 0.5, 0.02, "sine", 760);
+  },
+  strike() {
+    tone(1800, 0, 0.05, 0.02, "triangle", 300);
+    tone(220, 0.04, 0.25, 0.012, "sine", 330);
+  },
+  tear() {
+    for (let i = 0; i < 6; i++) tone(900 + ((i * 331) % 700), i * 0.022, 0.03, 0.02, "square");
   },
   sparkle() {
     [1568, 1976, 2349, 2637].forEach((f, i) => tone(f, i * 0.07, 0.4, 0.018, "sine"));

@@ -1,10 +1,13 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useDragControls } from "framer-motion";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { config } from "@/care-package.config";
 import DinnerScene from "./DinnerScene";
-import { DrawnSleeve, Handbag, INK, SprigG, WaxSeal } from "./art";
+import Drawing from "./Drawing";
+import * as D from "./drawings";
+import { INK } from "./marks";
+import { sfx } from "./sfx";
 import type { Song } from "./useJukebox";
 
 const SPRING = { type: "spring", stiffness: 260, damping: 26, mass: 0.9 } as const;
@@ -12,30 +15,34 @@ const SPRING = { type: "spring", stiffness: 260, damping: 26, mass: 0.9 } as con
 function smsHref(text: string) {
   return `sms:${config.redeemTo}?&body=${encodeURIComponent(text)}`;
 }
+/** Open Messages with a line typed. Called from inside a tap or a release,
+ *  which is the only time a phone lets a page do this. */
+function openSms(text: string) {
+  const a = document.createElement("a");
+  a.href = smsHref(text);
+  a.click();
+}
+const buzz = (ms = 10) => {
+  try {
+    navigator.vibrate?.(ms);
+  } catch {}
+};
 
 /**
  * The card every gift opens into. It grows out of the gift it came from:
  * `from` is that gift's centre, and the card starts there, small, and springs
  * to the middle of the screen — so it reads as the object opening up, not as
  * a dialog arriving.
+ *
+ * It closes four ways: the ×, a tap outside it, Escape, or pulling it down by
+ * the little handle at its top, the way a sheet on a phone is put away. Only
+ * the handle drags, because the card itself has to scroll when it is tall.
  */
-export function Card({
-  label,
-  from,
-  onClose,
-  onSettled,
-  children,
-  wide,
-}: {
-  label: string;
-  from: { x: number; y: number };
-  onClose: () => void;
-  onSettled?: () => void;
-  children: React.ReactNode;
-  wide?: boolean;
-}) {
+export function Card({ label, from, onClose, children, wide }: { label: string; from: { x: number; y: number }; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [o, setO] = useState({ x: 0, y: 0 });
+  const drag = useDragControls();
+  const pressedOutside = useRef(false);
 
   useLayoutEffect(() => {
     setO({ x: from.x - window.innerWidth / 2, y: from.y - window.innerHeight / 2 });
@@ -49,7 +56,17 @@ export function Card({
   }, [onClose]);
 
   return (
-    <motion.div className="cp-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.28 } }} onClick={onClose}>
+    <motion.div
+      className="cp-overlay"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.28 } }}
+      // Only a press that BEGAN outside the card closes it. A drag that starts
+      // inside (tearing a stub) and is let go outside also ends in a click on
+      // this layer, and must not.
+      onPointerDown={(e) => (pressedOutside.current = e.target === e.currentTarget)}
+      onClick={(e) => e.target === e.currentTarget && pressedOutside.current && onClose()}
+    >
       <motion.div
         ref={ref}
         role="dialog"
@@ -61,9 +78,17 @@ export function Card({
         animate={{ x: 0, y: 0, scale: 1, opacity: 1, rotate: 0 }}
         exit={{ x: o.x, y: o.y, scale: 0.3, opacity: 0, rotate: 3, transition: { duration: 0.32, ease: [0.4, 0, 0.7, 0.2] } }}
         transition={SPRING}
-        onAnimationComplete={onSettled}
+        drag="y"
+        dragControls={drag}
+        dragListener={false}
+        dragConstraints={{ top: 0, bottom: 0 }}
+        dragElastic={{ top: 0.05, bottom: 0.85 }}
+        onDragEnd={(_, info) => (info.offset.y > 110 || info.velocity.y > 700) && onClose()}
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="cp-card-grab" onPointerDown={(e) => drag.start(e)} aria-hidden>
+          <i />
+        </div>
         <button type="button" className="cp-close" onClick={onClose} aria-label="close">
           <svg viewBox="0 0 12 12" aria-hidden>
             <path d="M3 3 L9 9 M9 3 L3 9" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" />
@@ -84,7 +109,7 @@ const rise = (i: number) => ({
 
 /* ------------------------------------------------------------- dinner */
 
-export function DinnerCard() {
+export function DinnerCard({ onToast }: { onToast?: (x: number, y: number) => void }) {
   const c = config.dinner;
   return (
     <>
@@ -92,16 +117,15 @@ export function DinnerCard() {
         {c.title}
       </motion.h2>
       <motion.div className="cp-dinner-frame" {...rise(1)}>
-        <DinnerScene />
+        <DinnerScene onToast={onToast} />
       </motion.div>
       <motion.p className="cp-card-body" {...rise(2)}>
         {c.body}
       </motion.p>
       {c.ps && (
-        <motion.div className="cp-ps" {...rise(3)}>
-          <Handbag />
-          <span>{c.ps}</span>
-        </motion.div>
+        <motion.p className="cp-hand cp-ps" {...rise(3)}>
+          {c.ps}
+        </motion.p>
       )}
       <motion.a className="cp-redeem" href={smsHref(c.redeemText)} {...rise(4)}>
         {c.redeem}
@@ -112,68 +136,101 @@ export function DinnerCard() {
 
 /* -------------------------------------------------------------- movie */
 
-function Ticket({ seat, no }: { seat: string; no: string }) {
+/**
+ * A ticket in two pieces, because the stub TEARS OFF: drag it away from the
+ * ticket and past a point it rips, drops, and the redeem text opens. The two
+ * halves are drawings (drawings.ts); the lettering over them is real text, in
+ * the handwriting face, sized against the ticket's own width so it scales
+ * with it.
+ */
+function Ticket({ seat, no, tint, stub, onTorn }: { seat: string; no: string; tint: string; stub: string; onTorn: () => void }) {
   const c = config.movie;
+  const [torn, setTorn] = useState(false);
+  const main = useMemo(() => D.ticketMain(tint), [tint]);
+  const stubDraw = useMemo(() => D.ticketStub(stub), [stub]);
   return (
-    <div className="cp-ticket">
+    <div className="cp-ticket" data-torn={torn}>
       <div className="cp-ticket-main">
-        <div className="cp-ticket-top">
-          <span>{c.cinema}</span>
-          <span>admit one</span>
-        </div>
-        <div className="cp-ticket-film">{c.film}</div>
-        <div className="cp-ticket-fields">
-          <div>
-            <i>date</i>whenever
+        <Drawing draw={main} vb={D.TICKET_MAIN_VB} seed={15 + +no} />
+        <div className="cp-ticket-ink">
+          <div className="cp-ticket-top">
+            <span>{c.cinema}</span>
+            <span>admit one</span>
           </div>
-          <div>
-            <i>time</i>any
-          </div>
-          <div>
-            <i>seat</i>
-            {seat}
+          <div className="cp-ticket-film">{c.film}</div>
+          <div className="cp-ticket-fields">
+            <div>
+              <i>date</i>whenever
+            </div>
+            <div>
+              <i>time</i>any
+            </div>
+            <div>
+              <i>seat</i>
+              {seat}
+            </div>
           </div>
         </div>
-        <div className="cp-ticket-code" aria-hidden>
-          {Array.from({ length: 34 }, (_, i) => (
-            <b key={i} style={{ width: [1, 2, 1, 3, 1, 1, 2][i % 7] }} />
-          ))}
-        </div>
+        {torn && (
+          <motion.span className="cp-ticket-stamp" initial={{ scale: 1.6, opacity: 0, rotate: -18 }} animate={{ scale: 1, opacity: 1, rotate: -11 }} transition={{ type: "spring", stiffness: 500, damping: 18, delay: 0.1 }}>
+            redeemed
+          </motion.span>
+        )}
       </div>
-      <div className="cp-ticket-stub">
-        <span className="cp-stub-label">cinema</span>
-        <span className="cp-stub-big">{no}</span>
-        <span className="cp-stub-label">no expiry</span>
-      </div>
+      <motion.div
+        className="cp-ticket-stub"
+        drag={torn ? false : "x"}
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={{ left: 0, right: 0.55 }}
+        whileDrag={{ rotate: 3 }}
+        animate={torn ? { x: 46, y: 150, rotate: 32, opacity: 0 } : { x: 0, y: 0, rotate: 0, opacity: 1 }}
+        transition={torn ? { duration: 0.6, ease: [0.5, 0, 0.9, 0.6] } : { type: "spring", stiffness: 400, damping: 26 }}
+        onDragEnd={(_, info) => {
+          if (info.offset.x < 34) return;
+          setTorn(true);
+          sfx.tear();
+          buzz(14);
+          onTorn();
+        }}
+      >
+        <Drawing draw={stubDraw} vb={D.TICKET_STUB_VB} seed={25 + +no} />
+        <div className="cp-ticket-ink">
+          <span className="cp-stub-label">no.</span>
+          <span className="cp-stub-big">{no}</span>
+          <span className="cp-stub-label">no expiry</span>
+        </div>
+      </motion.div>
     </div>
   );
 }
 
 export function MovieCard() {
   const c = config.movie;
+  const sent = useRef(false);
+  // the first stub torn opens the text; the second only tears
+  const torn = useCallback(() => {
+    if (sent.current) return;
+    sent.current = true;
+    openSms(c.redeemText);
+  }, [c.redeemText]);
   return (
     <>
       <motion.h2 className="cp-card-title" {...rise(0)}>
         {c.title}
       </motion.h2>
       <div className="cp-tickets">
-        <motion.div
-          className="cp-ticket-wrap back"
-          initial={{ y: 30, rotate: 0, opacity: 0 }}
-          animate={{ y: 0, rotate: -3, opacity: 1 }}
-          transition={{ ...SPRING, delay: 0.42 }}
-        >
-          <Ticket seat={c.seats[0]} no="1" />
+        <motion.div className="cp-ticket-wrap back" initial={{ y: 30, rotate: 0, opacity: 0 }} animate={{ y: 0, rotate: -2.5, opacity: 1 }} transition={{ ...SPRING, delay: 0.42 }}>
+          <Ticket seat={c.seats[0]} no="1" tint={INK.blush} stub={INK.rose} onTorn={torn} />
         </motion.div>
-        <motion.div
-          className="cp-ticket-wrap front"
-          initial={{ y: -10, rotate: 0, opacity: 0 }}
-          animate={{ y: 0, rotate: 2, opacity: 1 }}
-          transition={{ ...SPRING, delay: 0.24 }}
-        >
-          <Ticket seat={c.seats[1]} no="2" />
+        <motion.div className="cp-ticket-wrap front" initial={{ y: -10, rotate: 0, opacity: 0 }} animate={{ y: 0, rotate: 1.5, opacity: 1 }} transition={{ ...SPRING, delay: 0.24 }}>
+          <Ticket seat={c.seats[1]} no="2" tint={INK.butter} stub={INK.ochre} onTorn={torn} />
         </motion.div>
       </div>
+      {c.tear && (
+        <motion.p className="cp-hand cp-tear-hint" {...rise(2)}>
+          {c.tear} →
+        </motion.p>
+      )}
       <motion.p className="cp-card-body" {...rise(3)}>
         {c.body}
       </motion.p>
@@ -190,8 +247,9 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
 
 export function MusicCard({ song, dock }: { song: Song; dock: (el: HTMLElement | null) => void }) {
   const c = config.song;
-  const sleeve = useRef<HTMLDivElement>(null);
+  const sleeveEl = useRef<HTMLDivElement>(null);
   const [nudge, setNudge] = useState(false);
+  const sleeve = useMemo(() => D.sleeve(c.title, c.artist), [c.title, c.artist]);
 
   // If a tap on our button did not start it within a beat, say where to tap.
   const tryPlay = useCallback(() => {
@@ -204,7 +262,7 @@ export function MusicCard({ song, dock }: { song: Song; dock: (el: HTMLElement |
   }, [song.playing]);
 
   useEffect(() => {
-    const el = sleeve.current;
+    const el = sleeveEl.current;
     dock(el);
     return () => dock(null);
   }, [dock]);
@@ -218,28 +276,14 @@ export function MusicCard({ song, dock }: { song: Song; dock: (el: HTMLElement |
       </motion.p>
       <motion.div className="cp-record" data-playing={song.playing} {...rise(1)}>
         <div className="cp-vinyl" aria-hidden>
-          <svg viewBox="-50 -50 100 100">
-            <circle r={49} fill="#2b2425" />
-            {[44, 40, 36, 32, 28, 24].map((r) => (
-              <circle key={r} r={r} fill="none" stroke="#3d3435" strokeWidth={0.8} />
-            ))}
-            <path d="M-30 -30 A42 42 0 0 1 -4 -42" stroke="#6e6264" strokeWidth={2.4} fill="none" strokeLinecap="round" />
-            <path d="M30 30 A42 42 0 0 1 4 42" stroke="#4e4446" strokeWidth={2} fill="none" strokeLinecap="round" />
-            <circle r={16} fill="#f2b4bf" />
-            <g transform="translate(0 4) scale(0.7)">
-              <SprigG seed={88} h={22} x={0} y={0} />
-            </g>
-            <circle r={1.6} fill="#2b2425" />
-          </svg>
+          <Drawing draw={D.vinyl} vb={D.VINYL_VB} seed={10} />
         </div>
-        <div className="cp-sleeve" ref={sleeve}>
+        <div className="cp-sleeve" ref={sleeveEl}>
           {c.cover ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={c.cover} alt={`${c.title} — ${c.artist}`} draggable={false} />
           ) : (
-            <svg viewBox="0 0 100 100" role="img" aria-label={`${c.title} — ${c.artist}`}>
-              <DrawnSleeve />
-            </svg>
+            <Drawing draw={sleeve} vb={D.SLEEVE_VB} seed={9} drawIn={1.1} delay={0.35} label={`${c.title} — ${c.artist}`} />
           )}
           <AnimatePresence>
             {!song.playing && (
@@ -254,12 +298,7 @@ export function MusicCard({ song, dock }: { song: Song; dock: (el: HTMLElement |
       </motion.div>
 
       <motion.div className="cp-player" {...rise(2)}>
-        <button
-          type="button"
-          className="cp-playbtn"
-          onClick={song.playing ? song.pause : tryPlay}
-          aria-label={song.playing ? `pause ${c.title}` : `play ${c.title}`}
-        >
+        <button type="button" className="cp-playbtn" onClick={song.playing ? song.pause : tryPlay} aria-label={song.playing ? `pause ${c.title}` : `play ${c.title}`}>
           {song.playing ? (
             <svg viewBox="0 0 20 20" aria-hidden>
               <rect x={5} y={4} width={3.4} height={12} rx={1} fill="currentColor" />
@@ -273,7 +312,8 @@ export function MusicCard({ song, dock }: { song: Song; dock: (el: HTMLElement |
         </button>
         <div className="cp-track">
           <div className="cp-track-name">
-            {c.title} <span>· {c.artist}</span>
+            {c.title}
+            <span>{c.artist}</span>
           </div>
           <div className="cp-bar">
             <i style={{ width: `${pct}%` }} />
@@ -312,15 +352,19 @@ export function MusicCard({ song, dock }: { song: Song; dock: (el: HTMLElement |
  *    where it lands and pinching works as usual.
  */
 
-/** The pocket: two side flaps that overlap past the middle, and the bottom
- *  flap over both, so no seam is left for the page to show through. */
+/** The envelope's pocket, in front of the page (drawings.ts: envFront). */
 function EnvelopeFront() {
   return (
-    <svg className="cp-env-front" viewBox="0 0 300 190" preserveAspectRatio="none" aria-hidden>
-      <path d="M2 4 L160 106 L2 188 Z" fill="#fff6ea" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
-      <path d="M298 4 L140 106 L298 188 Z" fill="#fff6ea" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
-      <path d="M2 188 L150 92 L298 188 Z" fill="#fbefdf" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
-    </svg>
+    <div className="cp-env-front">
+      <Drawing draw={D.envFront} vb={D.ENV_VB} seed={12} />
+    </div>
+  );
+}
+function EnvelopeBack() {
+  return (
+    <div className="cp-env-back">
+      <Drawing draw={D.envBack} vb={D.ENV_VB} seed={11} />
+    </div>
   );
 }
 
@@ -383,24 +427,20 @@ export function LetterCard() {
       </motion.h2>
       {stage < 3 ? (
         <motion.div className="cp-env" data-stage={stage} onClick={() => setStage((s) => Math.max(s, 1))} {...rise(1)}>
-          <div className="cp-env-back" />
+          <EnvelopeBack />
           <div className="cp-env-pocket">{paper(true)}</div>
           <EnvelopeFront />
           <div className="cp-env-flap">
-            <svg viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden>
-              <path d="M2 2 L150 112 L298 2 Z" fill="#f8e7d2" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
-            </svg>
+            <Drawing draw={D.envFlap} vb={D.FLAP_VB} seed={13} />
           </div>
           <div className="cp-env-seal">
-            <svg viewBox="-14 -14 28 28" aria-hidden>
-              <WaxSeal cx={0} cy={0} r={12} />
-            </svg>
+            <Drawing draw={D.sealOnly} vb={D.SEAL_VB} seed={14} />
           </div>
         </motion.div>
       ) : (
         <div className="cp-letter">
           <motion.div className="cp-env-gone" initial={{ y: 0, opacity: 1 }} animate={{ y: 90, opacity: 0 }} transition={{ duration: 0.55, ease: [0.4, 0, 1, 1] }} aria-hidden>
-            <div className="cp-env-back" />
+            <EnvelopeBack />
             <EnvelopeFront />
           </motion.div>
           {first ? (

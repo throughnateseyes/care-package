@@ -1,71 +1,75 @@
-# care package
+<p align="center">
+  <img src="docs/delivery.gif" width="300" alt="A little truck drives in with a name on its side and drops off a gift box. The box opens, five gifts float out, and one opens into a candlelit table for two.">
+</p>
 
-A little care package you send as a link. A truck drives in with their name on the side, drops off a box, and when they tap it open there's a handwritten-style letter, a song, flowers, and two coupons (dinner and a movie) they can redeem by text.
+<h1 align="center">care package</h1>
 
-**[Open the demo →](https://care-package-demo.vercel.app)** Best on a phone, with the sound on.
+<p align="center"><strong>A gift you send as a link, drawn in pencil and watercolour.</strong></p>
 
-[![The care package on a phone: the open box with five gifts, the dinner coupon, the letter, and the song](docs/preview.png)](https://care-package-demo.vercel.app)
+<p align="center">
+  A truck drives in with their name on its side and drops off a box.<br>
+  Inside: a letter, their song on a record, flowers, and two coupons they can redeem by text.
+</p>
 
-Everything you'd want to change is in **one file**, [`care-package.config.ts`](care-package.config.ts): the names, every word, both songs, the letter, and the two people drawn at the dinner table. You don't need to know how to code.
+<p align="center">
+  <a href="https://care-package-demo.vercel.app"><b>Open the demo →</b></a><br>
+  <sub>Best on a phone, sound on.</sub>
+</p>
 
-## Make yours (about 10 minutes, no coding)
+<p align="center"><sub>Make one with <b>Claude Code</b> · <b>Codex</b> · <b>Cursor</b> · any agent that reads <code>AGENTS.md</code>, or by hand in ten minutes. <a href="#make-one">Make one</a></sub></p>
+
+<p align="center">
+  <a href="https://care-package-demo.vercel.app"><img src="docs/preview.png" width="100%" alt="Four screens: the open box with its five gifts, the dinner card with the candle lit, two hand-drawn movie tickets, and the letter on lined paper"></a>
+</p>
+
+## What's in the box
+
+| | |
+|---|---|
+| **A letter** | Yours, typed onto lined paper, or photos of one you wrote by hand. It slides out of a sealed envelope. |
+| **A song** | A record in a painted sleeve. It plays when they pick it up. |
+| **Dinner, on you** | A table for two that they set themselves: tap the candle to light it, tap each glass to pour. |
+| **Movie night** | Two tickets. Tear a stub off and it opens a text to you, already typed. |
+| **Flowers** | Tap them and petals go everywhere. |
+
+Everything can be picked up and flung, cards pull down to close, and a tap on bare paper throws a few petals. Each drawing draws itself, pencil first and then the paint, the way it would be made by hand.
+
+## Make one
+
+Everything personal is in **one file**, [`care-package.config.ts`](care-package.config.ts): both names, every word, the songs and the letter.
+
+### With an AI agent (easiest)
+
+Open a terminal in an empty folder and give your agent this:
+
+```text
+Clone https://github.com/throughnateseyes/care-package and read AGENTS.md.
+I want to make one for someone. Ask me the questions it lists, fill in
+care-package.config.ts with my answers, run the check, show me screenshots,
+and then help me put it online in a private repo.
+```
+
+[`AGENTS.md`](AGENTS.md) tells the agent what to ask you, where each answer goes, how to find a song that will play, how to handle photos of a handwritten letter, how to check its work, and how to deploy. It also tells it not to write your letter for you.
+
+### By hand, no coding (about 10 minutes)
 
 You need a free [GitHub](https://github.com/signup) account and a free [Vercel](https://vercel.com/signup) account. Sign up for Vercel with GitHub and the two are already connected.
 
-**1. Copy it and put it online.** Click this button:
+**1. Copy it and put it online.** Click this:
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fthroughnateseyes%2Fcare-package&project-name=care-package&repository-name=care-package)
 
-Vercel copies this project into your GitHub and gives it a web address. When it says it's done, open the link: you'll see a package addressed to "sam" from "alex".
+Vercel copies the project into your GitHub (keep "private" ticked) and gives it a web address. Open it: you'll see a package for "sam" from "alex".
 
-**2. Make it yours.** On GitHub, open your copy, click `care-package.config.ts`, then the pencil icon (✏️) to edit it. Change `to` and `from` at the top first; most of the page already uses them. Then go down the file and rewrite anything you like. Click **Commit changes** when you're done. Vercel puts the new version online in about a minute.
+**2. Make it yours.** On GitHub, open your copy, click `care-package.config.ts`, then the pencil (✏️). Change `to` and `from` at the top first, then work down the file; every line has a note beside it. Click **Commit changes**. The new version is online in about a minute.
 
-**3. Give it a nicer link (optional).** In Vercel, open the project → **Settings** → **Domains**, and edit the `.vercel.app` address to something like `for-sam.vercel.app`.
+**3. Send it.** Open it on your own phone first, sound on. Then text them the link. The preview in the message is the wrapped box with their name over it.
 
-**4. Send it.** Text them the link. The preview in the message shows the wrapped box with their name over it.
+To rename the link, go to Vercel → your project → Settings → Domains and edit the `.vercel.app` address (say, `for-sam.vercel.app`).
 
-Open it on your own phone first, with the sound on.
+### On your computer
 
-## What you can change
-
-All of these are in `care-package.config.ts`, with notes beside each line.
-
-| Part | What's there |
-|---|---|
-| **Names** | `to` is painted on the truck and becomes the title. `from` signs the letter and goes on the movie ticket. |
-| **The letter** | A greeting, as many paragraphs as you want, and a sign-off. It's set on lined paper in a handwriting font. |
-| **Dinner** | The title, the offer, a p.s., and a line in a speech bubble over the table. |
-| **The two people** | Hair (`short`, `long`, `bun`, `curly` or `bob`), hair colour, skin and shirt colour, for each of you. |
-| **Movie night** | The offer, the cinema's name, the film, and the two seats printed on the tickets. |
-| **Redeem buttons** | Put your phone number in `redeemTo` and "redeem dinner" opens a text to you with a line already typed. |
-| **The songs** | A soft background song from the first tap, and "their" song on the record gift. Both are YouTube videos. |
-| **The record sleeve** | Drawn for you with the song's title on it, or use your own square picture. |
-| **Flowers** | The note that appears when they tap the bouquet. |
-
-### Picking the songs
-
-Both songs play from YouTube. Find the song on YouTube and copy the ID from the link: in `youtube.com/watch?v=za4N9VsyLPo` the ID is `za4N9VsyLPo`. Put it in `background.youtubeId` or `song.youtubeId`.
-
-Some videos aren't allowed to play on other websites. The auto-generated "Topic" uploads (search for the song plus "topic") and official audio uploads almost always are. If a song doesn't play, try a different upload of it.
-
-Browsers don't let pages play sound on their own, so the music starts on their first tap. That's why the page opens on "tap anywhere."
-
-### Writing the letter by hand instead
-
-A real handwritten page is the best version of this. Write it, take a photo straight on in good light, and crop it to the page.
-
-1. On GitHub, open the `public/letter` folder → **Add file** → **Upload files**, and upload your photos (say `page-1.jpg`, `page-2.jpg`).
-2. In `care-package.config.ts`, list them: `photos: ["/letter/page-1.jpg", "/letter/page-2.jpg"]`.
-
-When `photos` has anything in it, the photos are used instead of the typed letter. They can tap a page to read it full screen and zoom in.
-
-### Your own record sleeve
-
-Upload a square picture to `public/` (say `cover.jpg`) and set `song.cover: "/cover.jpg"`. Leave it `""` for the drawn sleeve.
-
-## Running it on your computer
-
-If you'd rather edit in a code editor and see changes instantly, you'll need [Node.js](https://nodejs.org) 20.9 or newer.
+Needs [Node.js](https://nodejs.org) 20.9 or newer.
 
 ```bash
 npm install
@@ -75,26 +79,50 @@ npm install
 npm run dev
 ```
 
-Then open [http://localhost:3000](http://localhost:3000). It refreshes every time you save the config.
+Open [http://localhost:3000](http://localhost:3000). It refreshes when you save the config.
 
-## Changing the look
+```bash
+npm run check
+```
 
-- **Colours of the page**: the variables at the top of [`components/care-package.css`](components/care-package.css) (ink, rose accent, paper) and the sky gradient in `.cp-sky`.
-- **Colours of the drawings**: each drawing carries its own, in [`components/art.tsx`](components/art.tsx) (truck, box, gifts) and [`components/DinnerScene.tsx`](components/DinnerScene.tsx).
-- **Fonts**: [`app/page.tsx`](app/page.tsx). Any [Google Font](https://fonts.google.com) can be swapped in.
+That reads your config and tells you in plain words what's still a sample, what's missing, and whether your songs can play. (The check itself needs Node 22.18 or newer.)
 
-The code is commented throughout, including why things are the way they are. [`components/CarePackage.tsx`](components/CarePackage.tsx) reads top to bottom as the delivery's shot list.
+## The parts people ask about
 
-## Good to know
+**Picking a song.** Both songs play from YouTube. The ID is the part after `v=` in a link: in `youtube.com/watch?v=za4N9VsyLPo` it's `za4N9VsyLPo`. Some videos aren't allowed to play on other sites; uploads labelled "Topic" and official audio almost always are. `npm run check` tells you if yours can't.
 
-- **It's hidden from search engines.** It's meant for one person, reached by the link you send.
-- **Made for phones.** It's been tested most on iPhone Safari, which is where it's most likely to be opened. On a laptop it shows the same scene with sky on either side.
-- **The truck delivers every time** the page is opened. There's a "watch it arrive again" link once it's open.
-- **Respects reduced motion.** If their phone is set to reduce motion, the box is already open when they arrive.
-- **No accounts, no database, no tracking.** It's a single static page.
+**Why it starts with "tap anywhere".** Phones don't let a page play sound until it's been touched. The first tap starts the music.
+
+**A handwritten letter.** The best version. Photograph each page straight on in good light, save them as JPEGs in `public/letter/`, and list them in `letter.photos`: `["/letter/page-1.jpg", "/letter/page-2.jpg"]`. Photos replace the typed letter, and they can tap a page to read it full screen.
+
+**Your own record sleeve.** Put a square picture in `public/` and set `song.cover: "/cover.jpg"`. Left empty, the sleeve is painted for you with the song's title on it.
+
+**Privacy.** The page is hidden from search engines, has no tracking and stores nothing. But your copy of the code holds your letter and maybe your number, so keep that repository private.
+
+**Phones.** It's built for a phone held upright and checked from 320px wide up. On a laptop the gifts sit in an arc. If their phone is set to reduce motion, the box is already open when they arrive.
+
+## How it's drawn
+
+Nothing here is an image file. Every drawing is a short function that takes a pen and makes marks in the order a hand would:
+
+```ts
+// from the envelope in components/drawings.ts, trimmed
+pen.paper(envelope);                          // white things are the paper
+pen.line(envelope, { closed: true, twice: true }); // pencil, gone over twice
+pen.wash(flap, INK.shade, { a: 0.2 });        // a wash that misses its line a little
+seal(pen, 60, 71, 10.5);
+```
+
+[`components/marks.ts`](components/marks.ts) is the pen: a graphite line that wobbles, presses harder mid-stroke and skips on the paper's tooth, and a watercolour wash that never quite fills its outline, settles toward the lower right and dries with a darker edge. Every wobble is seeded, so a drawing is identical on every phone. Lines grow and washes spread, which is how a drawing draws itself.
+
+Run it locally and open [`/lab`](http://localhost:3000/lab) to see every drawing on one sheet, or `/lab?draw` to watch them being made. To change one, edit its function in [`components/drawings.ts`](components/drawings.ts); the house rules are at the top of that file. To change every colour at once, edit `INK` in `marks.ts`.
+
+The whole page is set in one typeface, [Newsreader](https://fonts.google.com/specimen/Newsreader), the way a picture book is. Swap it in [`app/page.tsx`](app/page.tsx).
 
 ## Credits
 
 Made by [Nate](https://throughnateseyes.com), first for one person, now for anyone.
 
-The fonts are [Send Flowers](https://fonts.google.com/specimen/Send+Flowers), [Nothing You Could Do](https://fonts.google.com/specimen/Nothing+You+Could+Do) and [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif) from Google Fonts, and [Geist](https://vercel.com/font). The example songs belong to their artists and are played through YouTube's own player. Everything else here is MIT licensed: use it, change it, send it.
+The idea of drawing by hand in code, marks made in a medium's own order, with texture rubbed in rather than filtered on, owes a lot to the craft notes in [anidoodle](https://github.com/alexgreensh/anidoodle). The engine here is its own small thing, written for this page.
+
+The example songs belong to their artists and play through YouTube's own player. Everything else is MIT licensed: use it, change it, send it.

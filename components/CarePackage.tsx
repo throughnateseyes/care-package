@@ -3,8 +3,8 @@
 import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { config, type GiftId } from "@/care-package.config";
-import { Bloom, BreathSprig, DriftingBreath } from "./Breath";
-import { BoxBody, BoxLid, DinnerGift, EnvelopeGift, FlowersGift, MusicGift, TicketsGift, Truck } from "./art";
+import { Bloom, DriftingPetals, Sprig } from "./Breath";
+import { Backdrop, BoxBody, BoxLid, Clouds, DinnerGift, EnvelopeGift, FlowersGift, MusicGift, Shadow, TicketsGift, Truck } from "./art";
 import { Card, DinnerCard, LetterCard, MovieCard, MusicCard } from "./cards";
 import { useJukebox } from "./useJukebox";
 import { sfx } from "./sfx";
@@ -15,7 +15,7 @@ import { sfx } from "./sfx";
  * The order of things: one quiet line, they tap, a little truck with their
  * name on the side drives in, the back door swings open and a box hops out
  * toward them, the truck honks and leaves. They tap the box; the lid pops off,
- * baby's breath spills out, and five gifts float up and settle around it.
+ * petals spill out, and five gifts float up and settle around it.
  * Each one opens into a card. The truck delivers on EVERY visit: remembering
  * the box was opened and skipping to it reads as the truck being broken.
  *
@@ -126,7 +126,7 @@ export default function CarePackage() {
   const [run, setRun] = useState(0);
   const [card, setCard] = useState<{ id: GiftId; from: { x: number; y: number } } | null>(null);
   const [opened, setOpened] = useState<Set<GiftId>>(new Set());
-  const [blooms, setBlooms] = useState<{ id: number; x: number; y: number }[]>([]);
+  const [blooms, setBlooms] = useState<{ id: number; x: number; y: number; n: number }[]>([]);
   const [flowerNote, setFlowerNote] = useState(0);
   const reduced = useRef(false);
 
@@ -138,9 +138,9 @@ export default function CarePackage() {
     reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }, []);
 
-  const bloomAt = useCallback((x: number, y: number) => {
+  const bloomAt = useCallback((x: number, y: number, n = 22) => {
     const id = Date.now() + Math.random();
-    setBlooms((b) => [...b, { id, x, y }]);
+    setBlooms((b) => [...b.slice(-5), { id, x, y, n }]);
     window.setTimeout(() => setBlooms((b) => b.filter((i) => i.id !== id)), 7000);
   }, []);
 
@@ -250,15 +250,20 @@ export default function CarePackage() {
   usePlacement(jb.holder, place, sleeveEl);
 
   return (
-    <main className="cp-root" data-card={card ? card.id : undefined}>
-      <div className="cp-sky" aria-hidden />
-      <div className="cp-clouds" aria-hidden>
-        <i />
-        <i />
-        <i />
-      </div>
-      <div className="cp-grain" aria-hidden />
-      <DriftingBreath />
+    <main
+      className="cp-root"
+      data-card={card ? card.id : undefined}
+      // a tap on bare paper, once the box is open, throws a few petals
+      onPointerDown={(e) => {
+        if (phase !== "open" || card) return;
+        if ((e.target as HTMLElement).closest("button, a, .cp-gift, .cp-box")) return;
+        sfx.tick();
+        bloomAt(e.clientX, e.clientY, 7);
+      }}
+    >
+      <Backdrop />
+      <Clouds />
+      <DriftingPetals />
 
       <div className="cp-stage" ref={stage.ref}>
         <Title phase={phase} ready={tapReady} onBegin={begin} />
@@ -313,7 +318,7 @@ export default function CarePackage() {
       <AnimatePresence>
         {card && (
           <Card key={card.id} label={LABEL[card.id]} from={card.from} onClose={closeCard} wide={card.id === "dinner" || card.id === "letter"}>
-            {card.id === "dinner" && <DinnerCard />}
+            {card.id === "dinner" && <DinnerCard onToast={bloomAt} />}
             {card.id === "movie" && <MovieCard />}
             {card.id === "music" && <MusicCard song={jb.songView} dock={setSleeveEl} />}
             {card.id === "letter" && <LetterCard />}
@@ -414,7 +419,7 @@ function Title({ phase, ready, onBegin }: { phase: Phase; ready: boolean; onBegi
             exit={{ opacity: 0, transition: { duration: 0.35 } }}
             aria-label="open your care package"
           >
-            <BreathSprig seed={31} height={96} lean={-0.15} grow delay={0.4} className="cp-begin-sprig" />
+            <Sprig seed={31} height={96} lean={-0.15} grow delay={0.4} className="cp-begin-sprig" />
             <span className="cp-hand cp-begin-line">{config.intro.line}</span>
             {ready && <span className="cp-hand cp-begin-label">{config.intro.tap}</span>}
           </motion.button>
@@ -424,9 +429,9 @@ function Title({ phase, ready, onBegin }: { phase: Phase; ready: boolean; onBegi
       {header && (
         <header className="cp-header">
           <div className="cp-title">
-            <BreathSprig seed={31} height={80} lean={-0.5} grow delay={0.7} className="cp-title-sprig l" />
+            <Sprig seed={31} height={80} lean={-0.5} grow delay={0.7} className="cp-title-sprig l" />
             <h1 className="cp-title-word">{config.box.title}</h1>
-            <BreathSprig seed={44} height={70} lean={0.55} grow delay={0.95} className="cp-title-sprig r" />
+            <Sprig seed={44} height={70} lean={0.55} grow delay={0.95} className="cp-title-sprig r" />
           </div>
           <AnimatePresence>
             {phase === "open" && (
@@ -509,7 +514,7 @@ function Delivery({
     const r = (19 / 370) * truckW;
     return tx.on("change", (v) => {
       const deg = ((v / r) * 180) / Math.PI;
-      truckRef.current?.querySelectorAll<SVGGElement>(".cp-wheel").forEach((el) => (el.style.transform = `rotate(${deg}deg)`));
+      truckRef.current?.querySelectorAll<HTMLElement>(".cp-wheel").forEach((el) => (el.style.transform = `rotate(${deg}deg)`));
     });
   }, [tx, truckW]);
 
@@ -661,7 +666,11 @@ function Delivery({
   return (
     <div className="cp-delivery" data-visible={visible}>
       {/* the road: only a soft line of shade, where the truck's shadow lives */}
-      {truckOn && <motion.div className="cp-truck-shadow" style={{ x: tx, top: H * L.roadY - 6, width: truckW * 0.82, left: truckW * 0.12 }} aria-hidden />}
+      {truckOn && (
+        <motion.div className="cp-truck-shadow" style={{ x: tx, top: H * L.roadY - truckW * 0.022, width: truckW * 0.86, left: truckW * 0.1 }} aria-hidden>
+          <Shadow seed={31} long />
+        </motion.div>
+      )}
       {truckOn && (
         <motion.div
           ref={truckRef}
@@ -670,6 +679,11 @@ function Delivery({
           data-braking={braking}
           style={{ x: tx, top: truckY, width: truckW, zIndex: 3 }}
           aria-hidden
+          // press the truck and it honks
+          onPointerDown={() => {
+            sfx.honk();
+            setHonk(true);
+          }}
         >
           <Truck doorOpen={doorOpen} />
           <AnimatePresence>
@@ -709,8 +723,12 @@ function Delivery({
           opacity: boxShown ? 1 : 0,
         }}
       >
-        <div className="cp-box-shadow" aria-hidden />
-        <motion.div className="cp-box-lid-shadow" style={{ x: lx, opacity: open ? 1 : 0 }} aria-hidden />
+        <div className="cp-box-shadow" aria-hidden>
+          <Shadow seed={32} />
+        </div>
+        <motion.div className="cp-box-lid-shadow" style={{ x: lx, opacity: open ? 1 : 0 }} aria-hidden>
+          <Shadow seed={33} />
+        </motion.div>
         <div ref={artRef} className="cp-box-art">
           <motion.div className="cp-box-glow" style={{ opacity: glow }} aria-hidden />
           <BoxBody open={open} />
@@ -791,6 +809,7 @@ function Gift({
   }));
   const Art = ART[id];
   const Tag = "button";
+  const dragged = useRef(false);
 
   return (
     <motion.div
@@ -808,8 +827,22 @@ function Gift({
           : { delay: 0.05 + i * 0.16, duration: 1.05, times: [0, 0.45, 1], ease: ["easeOut", [0.25, 0.7, 0.35, 1.18]] }
       }
     >
-      <div className="cp-gift-shadow" style={{ animationDelay: `${-i * 0.9}s` }} aria-hidden />
-      <Tag type="button" className="cp-gift-btn" data-gift={id} style={{ animationDelay: `${-i * 0.9}s` }} onClick={(e) => onOpen(id, e.currentTarget)} aria-label={LABEL[id]}>
+      <div className="cp-gift-shadow" style={{ animationDelay: `${-i * 0.9}s` }} aria-hidden>
+        <Shadow seed={34 + i} />
+      </div>
+      {/* It can be picked up and flung; it comes back on a spring. A drag is
+          not a tap, so letting go never opens it by accident. */}
+      <motion.div
+        className="cp-gift-hold"
+        drag
+        dragSnapToOrigin
+        dragElastic={0.5}
+        dragTransition={{ bounceStiffness: 260, bounceDamping: 16 }}
+        whileDrag={{ scale: 1.1, rotate: i % 2 ? 6 : -6, zIndex: 9 }}
+        onDragStart={() => (dragged.current = true)}
+        onDragEnd={() => window.setTimeout(() => (dragged.current = false), 60)}
+      >
+      <Tag type="button" className="cp-gift-btn" data-gift={id} style={{ animationDelay: `${-i * 0.9}s` }} onClick={(e) => !dragged.current && onOpen(id, e.currentTarget)} aria-label={LABEL[id]}>
         <Art />
         {opened && id !== "flowers" && (
           <motion.span
@@ -823,6 +856,7 @@ function Gift({
           </motion.span>
         )}
       </Tag>
+      </motion.div>
       <AnimatePresence>
         {note > 0 && (
           <motion.span
