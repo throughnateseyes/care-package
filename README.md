@@ -32,7 +32,7 @@
 | **Movie night** | Two tickets. Tear a stub off and it opens a text to you, already typed. |
 | **Flowers** | A bunch of tulips that comes up close and turns slowly. Drag to spin it. |
 
-Everything can be picked up and flung, cards pull down to close, and a tap on bare paper throws a few petals. Pick the background it's all painted on: a sky, a meadow, dusk, or the seaside. Each drawing draws itself, pencil first and then the paint, the way it would be made by hand.
+Everything can be picked up and flung, cards pull down to close, and a tap on bare paper throws a few petals. Pick the background it's all painted on: a sky, a meadow, dusk, or the seaside. Each has a little life in it: a small town on the horizon, a hot-air balloon drifting over, a bird that lands on the box and waits for it to be opened. Each drawing draws itself, pencil first and then the paint, the way it would be made by hand.
 
 ## Make one
 
@@ -95,7 +95,7 @@ That reads your config and tells you in plain words what's still a sample, what'
 
 **A handwritten letter.** The best version. Photograph each page straight on in good light, save them as JPEGs in `public/letter/`, and list them in `letter.photos`: `["/letter/page-1.jpg", "/letter/page-2.jpg"]`. Photos replace the typed letter, and they can tap a page to read it full screen.
 
-**The background.** Set `scene` in the config to `"sky"`, `"meadow"`, `"dusk"` or `"seaside"`. To try one without editing anything, add it to the address: `?scene=dusk`.
+**The background.** Set `scene` in the config to `"sky"`, `"meadow"`, `"dusk"` or `"seaside"`. To try one without editing anything, add it to the address: `?scene=dusk`. Each scene has something moving in it (a paper plane, butterflies, fireflies and a shooting star when you tap the sky, a boat under sail); `extras: false` keeps the page still.
 
 <p align="center"><img src="docs/scenes.png" width="100%" alt="The same open care package on four painted backgrounds: sky, meadow, dusk and seaside"></p>
 

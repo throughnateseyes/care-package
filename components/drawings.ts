@@ -566,6 +566,214 @@ export const cloud: Draw = (pen) => {
   pen.line([...edge, edge[0], edge[1]], { w: 0.9, a: 0.4 });
 };
 
+/* ------------------------------------------------- the world around it */
+
+/**
+ * A row of small far-off houses and trees standing on a line: the town the
+ * truck is driving through. Kept pale and small so it stays in the distance,
+ * and broken into clusters with gaps, the way a village sits along a road.
+ */
+function town(pen: Pen, w: number, base: number, u: number, seed: number) {
+  const r = rng(seed);
+  const roofs = [INK.rose, INK.ochre, INK.blue, INK.umber];
+  let x = 10 + r() * 30;
+  let run: [number, number] | null = null;
+  const ground = () => {
+    if (run && run[1] - run[0] > 8) pen.line([[run[0] - 6, base + 0.5], [run[1] + 6, base]], { w: 0.8, a: 0.4 });
+    run = null;
+  };
+  while (x < w - 20) {
+    const k = r();
+    if (k < 0.2) {
+      // a stretch of nothing
+      ground();
+      x += (50 + r() * 90) * u;
+      continue;
+    }
+    const start = x;
+    if (k < 0.62) {
+      const bw = (15 + r() * 10) * u, bh = (11 + r() * 8) * u, rh = (7 + r() * 5) * u;
+      const body: P[] = [[x, base], [x, base - bh], [x + bw, base - bh], [x + bw, base]];
+      const roof: P[] = [[x - 2 * u, base - bh], [x + bw / 2, base - bh - rh], [x + bw + 2 * u, base - bh]];
+      if (r() < 0.4) {
+        const cx = x + bw * 0.72;
+        pen.paper([[cx, base - bh - rh * 0.2], [cx, base - bh - rh - 2 * u], [cx + 3 * u, base - bh - rh - 2 * u], [cx + 3 * u, base - bh]], poly);
+        pen.wash([[cx, base - bh - rh * 0.2], [cx, base - bh - rh - 2 * u], [cx + 3 * u, base - bh - rh - 2 * u], [cx + 3 * u, base - bh]], INK.umber, { a: 0.4, miss: 0.2, ...poly });
+      }
+      pen.paper(body, poly);
+      pen.paper(roof, poly);
+      pen.wash(body, r() < 0.5 ? INK.shade : INK.blush, { a: 0.2, miss: 0.4, ...poly });
+      pen.wash(roof, roofs[Math.floor(r() * roofs.length)], { a: 0.55, miss: 0.5, ...poly });
+      pen.line(body, { closed: true, straight: true, w: 0.8, a: 0.6, wobble: 0.3 });
+      pen.line(roof, { closed: true, straight: true, w: 0.8, a: 0.6, wobble: 0.3 });
+      // a lit window and a door
+      pen.wash([[x + bw * 0.16, base - bh * 0.78], [x + bw * 0.42, base - bh * 0.78], [x + bw * 0.42, base - bh * 0.42], [x + bw * 0.16, base - bh * 0.42]], INK.butter, { a: 0.85, miss: 0.2, ...poly });
+      pen.wash([[x + bw * 0.6, base], [x + bw * 0.6, base - bh * 0.6], [x + bw * 0.82, base - bh * 0.6], [x + bw * 0.82, base]], INK.umber, { a: 0.5, miss: 0.2, ...poly });
+      x += bw + (3 + r() * 9) * u;
+    } else if (k < 0.86) {
+      const th = (15 + r() * 10) * u, cr = (6 + r() * 3.5) * u;
+      pen.line([[x + cr, base], [x + cr + (r() - 0.5) * 2, base - th + cr]], { color: INK.umber, w: 1.1, a: 0.7 });
+      pen.wash(oval(x + cr, base - th, cr, cr * (0.9 + r() * 0.3)), INK.sage, { a: 0.5, raw: true, miss: 0.8 });
+      pen.wash(oval(x + cr + cr * 0.25, base - th + cr * 0.25, cr * 0.6), INK.sage, { a: 0.3, raw: true, miss: 0.5 });
+      x += cr * 2 + (2 + r() * 8) * u;
+    } else if (k < 0.94) {
+      const th = (24 + r() * 10) * u;
+      pen.wash(oval(x + 4 * u, base - th * 0.52, 4 * u, th * 0.5), INK.sage, { a: 0.5, raw: true, miss: 0.6 });
+      pen.line([[x + 4 * u, base], [x + 4 * u, base - th * 0.3]], { color: INK.umber, w: 1, a: 0.6 });
+      x += 8 * u + (3 + r() * 6) * u;
+    } else {
+      const th = 20 * u;
+      pen.line([[x + 3, base], [x + 3, base - th]], { w: 0.9, a: 0.6 });
+      pen.dab(x + 3, base - th - 2.2 * u, 2.6 * u, INK.butter, 0.9);
+      x += 6 + (6 + r() * 10) * u;
+    }
+    run = run ? [run[0], x] : [start, x];
+  }
+  ground();
+}
+
+/** A lighthouse on a rock: the seaside's one building. */
+function lighthouse(pen: Pen, x: number, base: number, u: number) {
+  const h = 46 * u, b = 7 * u, t = 4.4 * u;
+  pen.wash([[x - 16 * u, base + 3], [x - 9 * u, base - 5 * u], [x + 2 * u, base - 8 * u], [x + 12 * u, base - 4 * u], [x + 17 * u, base + 3]], INK.umber, { a: 0.5 });
+  const tower: P[] = [[x - b, base - 5 * u], [x - t, base - h], [x + t, base - h], [x + b, base - 5 * u]];
+  pen.paper(tower, poly);
+  for (const [f0, f1] of [[0.08, 0.3], [0.52, 0.74]]) {
+    const y0 = base - 5 * u - (h - 5 * u) * f0, y1 = base - 5 * u - (h - 5 * u) * f1;
+    const w0 = b - (b - t) * f0, w1 = b - (b - t) * f1;
+    pen.wash([[x - w0, y0], [x - w1, y1], [x + w1, y1], [x + w0, y0]], INK.rose, { a: 0.75, miss: 0.2, ...poly });
+  }
+  pen.line(tower, { closed: true, straight: true, w: 0.9, a: 0.7, wobble: 0.3 });
+  const lamp: P[] = [[x - t * 0.8, base - h], [x - t * 0.8, base - h - 6 * u], [x + t * 0.8, base - h - 6 * u], [x + t * 0.8, base - h]];
+  pen.paper(lamp, poly);
+  pen.wash(lamp, INK.butter, { a: 0.9, miss: 0.2, ...poly });
+  pen.line(lamp, { closed: true, straight: true, w: 0.8, a: 0.7 });
+  pen.wash([[x - t * 1.1, base - h - 6 * u], [x, base - h - 11 * u], [x + t * 1.1, base - h - 6 * u]], INK.payne, { a: 0.7, miss: 0.2, ...poly });
+}
+
+/** A hot-air balloon, far off. */
+export const BALLOON_VB: VB = [0, 0, 60, 90];
+export const balloon: Draw = (pen) => {
+  const bag: P[] = [[30, 4], [46, 9], [55, 26], [50, 44], [38, 60], [22, 60], [10, 44], [5, 26], [14, 9]];
+  pen.paper(bag);
+  pen.line(bag, { closed: true, twice: true, w: 1.1 });
+  // gores: rose, butter, rose, with paper showing between them
+  pen.wash([[14, 9], [22, 5], [17, 30], [24, 59], [22, 60], [10, 44], [5, 26]], INK.rose, { a: 0.7 });
+  pen.wash([[27, 4], [34, 4], [38, 30], [34, 59], [27, 59], [23, 30]], INK.butter, { a: 0.75 });
+  pen.wash([[39, 5], [46, 9], [55, 26], [50, 44], [38, 60], [37, 59], [44, 30]], INK.rose, { a: 0.8 });
+  pen.line([[22, 5], [17, 30], [24, 59]], { w: 0.8, a: 0.5 });
+  pen.line([[38, 5], [44, 30], [37, 59]], { w: 0.8, a: 0.5 });
+  pen.line([[23, 60], [25, 72]], { w: 0.8, a: 0.7 });
+  pen.line([[37, 60], [35, 72]], { w: 0.8, a: 0.7 });
+  const basket = box(23.5, 72, 13, 10, 2);
+  pen.paper(basket, { raw: true });
+  pen.wash(basket, INK.umber, { a: 0.6, raw: true, miss: 0.3 });
+  pen.line(basket, { closed: true, straight: true, w: 1 });
+};
+
+/** A small blue bird. `pose` is how its wing is held: folded when it sits,
+ *  up or down when it flies (the two are swapped quickly, and that is a flap). */
+export const BIRD_VB: VB = [0, 0, 36, 30];
+export function bird(pose: "sit" | "up" | "down"): Draw {
+  return (pen) => {
+    const body: P[] = [[8, 15], [10.5, 9.5], [17, 8], [25, 10.5], [28, 16], [24, 22], [15, 23], [9.5, 20]];
+    const tail: P[] = [[26, 14], [34.5, 11], [34, 16.5], [27.5, 18.5]];
+    const wing: P[] = pose === "sit" ? [[14, 13.5], [23, 12], [28, 17.5], [19, 19.5]] : pose === "up" ? [[14, 12], [19, 1], [26, 3.5], [22, 13]] : [[14, 15], [20, 27], [26.5, 24], [23, 15]];
+    pen.wash(tail, INK.blue, { a: 0.8, miss: 0.3 });
+    pen.line(tail, { closed: true, w: 0.9 });
+    if (pose === "up") {
+      pen.wash(wing, INK.blue, { a: 0.9, miss: 0.3 });
+      pen.line(wing, { closed: true, w: 0.9 });
+    }
+    pen.paper(body);
+    pen.line(body, { closed: true, w: 1 });
+    pen.wash(body, INK.blue, { a: 0.62, miss: 0.5 });
+    pen.wash([[9.5, 18], [14, 20], [22, 20.5], [24, 22], [15, 23], [9.5, 20.5]], INK.butter, { a: 0.8, miss: 0.3 });
+    if (pose !== "up") {
+      pen.wash(wing, INK.blue, { a: 0.75, miss: 0.3 });
+      pen.line(wing, { closed: true, w: 0.9 });
+    }
+    pen.wash([[8.4, 13.2], [3, 15], [8.6, 16.6]], INK.ochre, { a: 0.95, miss: 0.1, ...poly });
+    pen.line([[8.4, 13.2], [3, 15], [8.6, 16.6]], { straight: true, w: 0.8 });
+    pen.dab(12.4, 12.6, 1, INK.graphite, 0.95);
+    if (pose === "sit") {
+      pen.line([[15.5, 23], [15, 27.5]], { w: 0.9 });
+      pen.line([[19.5, 23], [20, 27.5]], { w: 0.9 });
+    }
+  };
+}
+
+/** A folded paper plane. */
+export const PLANE_VB: VB = [0, 0, 46, 28];
+export const paperPlane: Draw = (pen) => {
+  const top: P[] = [[44, 12], [2, 3], [14, 14]];
+  const under: P[] = [[44, 12], [14, 14], [10, 25]];
+  const keel: P[] = [[14, 14], [10, 25], [18, 18]];
+  pen.paper(top, poly);
+  pen.paper(under, poly);
+  pen.wash(under, INK.shade, { a: 0.32, miss: 0.3, ...poly });
+  pen.wash(keel, INK.shade, { a: 0.4, miss: 0.2, ...poly });
+  pen.line(top, { closed: true, straight: true, w: 1 });
+  pen.line(under, { closed: true, straight: true, w: 1 });
+  pen.line([[14, 14], [18, 18]], { w: 0.8, a: 0.6 });
+};
+
+/** A butterfly, wings open. CSS narrows it and widens it, and that is a flap. */
+export const BUTTERFLY_VB: VB = [0, 0, 26, 22];
+export function butterfly(color: string): Draw {
+  return (pen) => {
+    for (const side of [0, 1]) {
+      const m = (pts: P[]) => (side ? flip(pts, 13) : pts);
+      const upper = m([[12.4, 10], [9, 3], [3, 1.5], [1.5, 8], [6, 12]]);
+      const lower = m([[12.4, 11], [6, 12.5], [3.5, 17], [7.5, 20], [11.5, 16]]);
+      pen.wash(upper, color, { a: 0.8, miss: 0.4 });
+      pen.wash(lower, color, { a: 0.55, miss: 0.4 });
+      pen.line(upper, { closed: true, w: 0.7, a: 0.7 });
+      pen.line(lower, { closed: true, w: 0.7, a: 0.7 });
+    }
+    pen.line([[13, 6.5], [13, 16.5]], { w: 1.4 });
+    pen.line([[13, 7], [10.5, 3]], { w: 0.6, a: 0.7 });
+    pen.line([[13, 7], [15.5, 3]], { w: 0.6, a: 0.7 });
+  };
+}
+
+/** A firefly: a point of paper in a small warm glow. */
+export const FIREFLY_VB: VB = [-10, -10, 20, 20];
+export const firefly: Draw = (pen) => {
+  for (const [rad, a] of [[9, 0.12], [6.5, 0.16], [4.2, 0.22], [2.6, 0.4]] as const) pen.wash(oval(0, 0, rad), "#ffd978", { a, raw: true, flat: true, miss: 0 });
+  pen.paper(oval(0, 0, 1.3));
+};
+
+/** A gull far off: two pencil strokes. Up and down are the two halves of a flap. */
+export const GULL_VB: VB = [0, 0, 30, 14];
+export function gull(pose: "up" | "down"): Draw {
+  return (pen) => pen.line(pose === "up" ? [[1, 9], [8, 3], [15, 8.5], [22, 3], [29, 9]] : [[1, 5.5], [8, 8.5], [15, 7.5], [22, 8.5], [29, 5.5]], { w: 1.1, a: 0.7 });
+}
+
+/** A little sailing boat. */
+export const BOAT_VB: VB = [0, 0, 44, 46];
+export const sailboat: Draw = (pen) => {
+  const sail: P[] = [[22, 3], [36, 31], [22, 31]];
+  const jib: P[] = [[20, 8], [9, 31], [20, 31]];
+  pen.paper(sail, poly);
+  pen.paper(jib, poly);
+  pen.wash(sail, INK.shade, { a: 0.14, miss: 0.3, ...poly });
+  pen.line(sail, { closed: true, straight: true, w: 0.9 });
+  pen.line(jib, { closed: true, straight: true, w: 0.9 });
+  pen.wash([[7, 32.5], [38, 32.5], [33, 39], [12, 39]], INK.rose, { a: 0.85, miss: 0.3, ...poly });
+  pen.line([[7, 32.5], [38, 32.5], [33, 39], [12, 39]], { closed: true, straight: true, w: 0.9 });
+  pen.line([[10, 42], [34, 42.4]], { color: INK.paper, w: 1.4, a: 0.8 });
+};
+
+/** A shooting star: a short streak that draws itself. */
+export const STAR_VB: VB = [0, 0, 130, 46];
+export const shootingStar: Draw = (pen) => {
+  pen.line([[126, 4], [70, 21], [10, 40]], { color: INK.paper, w: 2.2, a: 0.95, wobble: 0.3 });
+  pen.line([[120, 9], [70, 23]], { color: "#ffe9ad", w: 1.2, a: 0.8, wobble: 0.3 });
+  pen.dab(10, 40, 3.2, "#ffe9ad", 0.95);
+  pen.paper(oval(10, 40, 1.6));
+};
+
 /* ------------------------------------------------------------ the scenes */
 
 export type Scene = "sky" | "meadow" | "dusk" | "seaside";
@@ -578,15 +786,21 @@ export const SCENES: Scene[] = ["sky", "meadow", "dusk", "seaside"];
  * float, and each keeps its colour pale enough that the words stay readable
  * over it.
  *
- *   sky      a pale blue washed across the top
- *   meadow   the same sky, a sun, and two green hills with flowers in them
- *   dusk     lilac over rose over gold, a thin moon, the first stars
- *   seaside  a band of sea with a little boat on it, and sand
+ *   sky      a pale blue washed across the top, a small town under it
+ *   meadow   the same, a sun, and two green hills with flowers in them
+ *   dusk     lilac over rose over gold, a thin moon, the first stars, the
+ *            town's windows lit
+ *   seaside  a band of sea, a lighthouse, and sand
+ *
+ * The things that MOVE in each (a balloon, a paper plane, butterflies,
+ * fireflies, a boat) are not painted here: they are drawings of their own,
+ * placed and moved by World.tsx.
  */
 export function backdrop(w: number, h: number, scene: Scene = "sky"): Draw {
   return (pen) => {
     const r = rng(19);
     const m = Math.min(w, h);
+    const u = Math.max(0.85, Math.min(1.3, m / 420)); // how big small things are drawn
     const n = Math.max(8, Math.round(w / 60));
     // a ragged line across the page, right to left, about `base` of the way down
     const edge = (base: number, amp: number): P[] => Array.from({ length: n + 1 }, (_, i) => [w + 30 - ((w + 60) * i) / n, h * base + (r() - 0.5) * h * amp] as P);
@@ -597,6 +811,7 @@ export function backdrop(w: number, h: number, scene: Scene = "sky"): Draw {
     if (scene === "sky") {
       // one pass of a loaded brush across the top; where it stopped, it dried
       pen.wash(fromTop(edge(0.36, 0.02)), "#a6c1ee", { a: 0.4, miss: 0 });
+      town(pen, w, h * 0.368, u, 3);
       return;
     }
 
@@ -608,6 +823,7 @@ export function backdrop(w: number, h: number, scene: Scene = "sky"): Draw {
       pen.wash(oval(sx, sy, sr * 1.9), INK.butter, { a: 0.3, raw: true, flat: true, miss: 0 });
       pen.paper(oval(sx, sy, sr));
       pen.wash(oval(sx, sy, sr), INK.butter, { a: 0.5, raw: true, miss: 0.6 });
+      town(pen, w, h * 0.318, u, 8);
       // two hills, the near one over the far one
       const far = edge(0.815, 0.028), near = edge(0.9, 0.035);
       pen.wash(toBottom(far), INK.sage, { a: 0.26, miss: 0 });
@@ -641,6 +857,7 @@ export function backdrop(w: number, h: number, scene: Scene = "sky"): Draw {
       pen.wash(oval(mx + mr * 0.45, my - mr * 0.2, mr * 0.92), "#a996d4", { a: 0.6, raw: true, miss: 0.2 });
       const stars = Math.max(7, Math.round(w / 90));
       for (let i = 0; i < stars; i++) pen.paper(oval(r() * w, h * (0.02 + r() * 0.13), 1 + r() * 0.9));
+      town(pen, w, h * 0.388, u, 5);
       return;
     }
 
@@ -661,16 +878,7 @@ export function backdrop(w: number, h: number, scene: Scene = "sky"): Draw {
       pen.line([[x, y], [x + len, y + (r() - 0.5) * 1.5]], { color: INK.paper, w: 1.4, a: 0.7, wobble: 0.4 });
     }
     pen.line(shore, { color: INK.paper, w: 2.6, a: 0.9, wobble: 1 });
-    // a little boat on the horizon, and two gulls
-    const bx = w > h ? w * 0.635 : w * 0.5, by = h * 0.257, s = m * 0.034;
-    const sail: P[] = [[bx, by - s * 2.3], [bx + s * 1.1, by - s * 0.35], [bx, by - s * 0.35]];
-    const jib: P[] = [[bx - s * 0.15, by - s * 1.9], [bx - s * 0.95, by - s * 0.35], [bx - s * 0.15, by - s * 0.35]];
-    pen.paper(sail, poly);
-    pen.paper(jib, poly);
-    pen.line(sail, { closed: true, straight: true, w: 0.9 });
-    pen.line(jib, { closed: true, straight: true, w: 0.9 });
-    pen.wash([[bx - s * 1.1, by - s * 0.25], [bx + s * 1.2, by - s * 0.25], [bx + s * 0.8, by + s * 0.2], [bx - s * 0.8, by + s * 0.2]], INK.rose, { a: 0.8, miss: 0.3, ...poly });
-    for (const [gx, gy] of [[w * 0.3, h * 0.2], [w * 0.4, h * 0.175]]) pen.line([[gx - 7, gy], [gx - 3, gy - 4], [gx, gy], [gx + 3, gy - 4], [gx + 7, gy]], { w: 0.9, a: 0.6 });
+    lighthouse(pen, w * 0.93, h * 0.385, u);
   };
 }
 
