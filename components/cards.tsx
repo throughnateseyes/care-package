@@ -193,7 +193,11 @@ function Ticket({ seat, no, tint, stub, onTorn }: { seat: string; no: string; ti
           onTorn();
         }}
       >
-        <Drawing draw={stubDraw} vb={D.TICKET_STUB_VB} seed={25 + +no} />
+        {/* no words say the stub tears. It lifts at its corner once, the way
+            a perforated stub sits a little proud of the ticket. */}
+        <div className="cp-stub-lift">
+          <Drawing draw={stubDraw} vb={D.TICKET_STUB_VB} seed={25 + +no} />
+        </div>
         <div className="cp-ticket-ink">
           <span className="cp-stub-label">no.</span>
           <span className="cp-stub-big">{no}</span>
@@ -226,11 +230,6 @@ export function MovieCard() {
           <Ticket seat={c.seats[1]} no="2" tint={INK.butter} stub={INK.ochre} onTorn={torn} />
         </motion.div>
       </div>
-      {c.tear && (
-        <motion.p className="cp-cue cp-tear-hint" {...rise(2)}>
-          {c.tear} →
-        </motion.p>
-      )}
       <motion.p className="cp-card-body" {...rise(3)}>
         {c.body}
       </motion.p>

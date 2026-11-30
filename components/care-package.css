@@ -58,21 +58,18 @@
   cursor: pointer;
 }
 
-/* TWO VOICES besides the titles and the reading text.
-   .cp-hand is the sender talking: an aside, a p.s., the letter. Italic, in
-   ink. .cp-cue is the page telling you what you can do: small caps, tracked
-   out, quiet. Neither is pink. Pink is kept for the things you press and the
-   things that are printed (the button, the name on the truck, the ticket). */
+/* TWO VOICES besides the titles and the reading text, both italic.
+   .cp-hand is the sender talking: an aside, a p.s., the letter. In ink.
+   .cp-cue is the page telling you what you can do next. In the accent, and
+   a little smaller. Capitals were tried for cues and read as shouting. */
 .cp-root .cp-hand {
   font-style: italic;
 }
 .cp-root .cp-cue {
-  font-style: normal;
-  font-size: 11.5px;
-  line-height: 1.5;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--cp-ink-soft);
+  font-style: italic;
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--cp-rose);
 }
 
 /* ---------------------------------------------------------------- sky */
@@ -929,10 +926,6 @@
   color: var(--cp-rose);
   background: rgba(255, 250, 241, 0.7);
 }
-.cp-tear-hint {
-  margin: 2px 8px 0 0;
-  text-align: right;
-}
 
 /* music */
 .cp-music-note {
@@ -1330,6 +1323,7 @@ div.cp-env-page,
 /* the flowers, handed over (FlowerMoment.tsx) */
 .cp-flowers {
   overflow: hidden;
+  cursor: pointer;
   /* nearly opaque: the bunch is the only thing to look at */
   background: rgba(247, 240, 228, 0.95);
 }
@@ -1366,9 +1360,45 @@ div.cp-env-page,
   margin: 10px 0 0;
   text-align: center;
 }
+/* where the music button is on the page behind, and as big: the corner a
+   thumb already knows */
 .cp-flowers-close {
   position: fixed;
   top: calc(12px + env(safe-area-inset-top));
-  left: 12px;
-  right: auto;
+  right: 12px;
+  width: 38px;
+  height: 38px;
+}
+.cp-flowers-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* quieter cues: the ones that are not the next thing to do */
+.cp-root .cp-replay,
+.cp-root .cp-credit {
+  font-size: 15px;
+  color: var(--cp-ink-soft);
+}
+.cp-root .cp-flowers-cue {
+  font-size: 16px;
+}
+
+/* the front ticket's stub lifts at its outer corner, once, a moment after
+   the card opens: the only hint that it tears */
+.cp-stub-lift {
+  transform-origin: 0 100%;
+}
+.cp-ticket-wrap.front .cp-stub-lift {
+  animation: cp-stub-lift 1.5s 1.5s cubic-bezier(0.3, 0.6, 0.3, 1) 2;
+}
+@keyframes cp-stub-lift {
+  0%, 100% { transform: rotate(0); }
+  35% { transform: rotate(5deg) translateX(1.5%); }
+  60% { transform: rotate(2.5deg) translateX(0.5%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp-ticket-wrap.front .cp-stub-lift {
+    animation: none;
+  }
 }
