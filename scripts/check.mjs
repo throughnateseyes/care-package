@@ -37,6 +37,8 @@ if (!["sky", "meadow", "dusk", "seaside"].includes(config.scene)) problems.push(
 if (!["bare", "ribbon", "tag", "cloud"].includes(config.titleStyle)) problems.push(`titleStyle is "${config.titleStyle}". It must be one of "bare", "ribbon", "tag", "cloud".`);
 if (typeof config.extras !== "boolean") problems.push("`extras` must be true or false.");
 
+if (config.ending.truck.length > 16) warnings.push(`The truck's last words are "${config.ending.truck}" (${config.ending.truck.length} letters). Past about 16 they get small.`);
+
 // letter
 const L = config.letter;
 if (L.photos.length) {

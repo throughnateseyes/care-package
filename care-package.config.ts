@@ -61,6 +61,15 @@ export const config = {
     replay: "watch it arrive again",
   },
 
+  /* ── the ending ─────────────────────────────────────────────────────────
+     Once all five gifts have been opened, the truck drives back through.
+     Set `truck` to "" to leave the ending out. */
+  ending: {
+    truck: `love, ${from}`, // painted on the truck this time
+    honk: "beep beep ♡",
+    line: "that's everything, for now ♡", // then this replaces the line under the title
+  },
+
   /* ── the redeem buttons ─────────────────────────────────────────────────
      "redeem dinner" and "redeem movie night" open Messages with a line already
      typed. Put your number here (e.g. "+15551234567") so it goes to you, or

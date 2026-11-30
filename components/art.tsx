@@ -19,8 +19,8 @@ const [TX, , TW, TH] = D.TRUCK_VB;
 
 /** The delivery truck, facing right. The body bobs and brakes as one piece
  *  (.cp-truck-body); each wheel is turned by CarePackage.tsx (.cp-wheel). */
-export function Truck({ doorOpen }: { doorOpen: boolean }) {
-  const body = useMemo(() => D.truckBody(config.truck.side, doorOpen), [doorOpen]);
+export function Truck({ doorOpen, side = config.truck.side }: { doorOpen: boolean; side?: string }) {
+  const body = useMemo(() => D.truckBody(side, doorOpen), [side, doorOpen]);
   return (
     <div className="cp-truck-art" aria-hidden>
       <div className="cp-truck-body">
