@@ -66,14 +66,19 @@ export const FlowersGift = () => <Drawing draw={D.giftFlowers} vb={D.GIFT_VB} se
 
 /** The paper the page is painted on: the scene picked in the config.
  *  Painted once for the window's size, again if the window changes shape. */
-export function Backdrop() {
-  const [size, setSize] = useState<[number, number] | null>(null);
+/** Which scene the page is in: the config's, unless the address says
+ *  otherwise (?scene=dusk tries one without editing anything). */
+export function useScene(): D.Scene {
   const [scene, setScene] = useState<D.Scene>(config.scene);
-  // ?scene=dusk on the address tries a scene without editing the config
   useEffect(() => {
     const want = new URLSearchParams(window.location.search).get("scene") as D.Scene | null;
     if (want && D.SCENES.includes(want)) setScene(want);
   }, []);
+  return scene;
+}
+
+export function Backdrop({ scene }: { scene: D.Scene }) {
+  const [size, setSize] = useState<[number, number] | null>(null);
   useEffect(() => {
     let t = 0;
     const read = () => setSize((s) => (s && s[0] === window.innerWidth && Math.abs(s[1] - window.innerHeight) < 120 ? s : [window.innerWidth, window.innerHeight]));

@@ -26,6 +26,10 @@ export const config = {
        "dusk"     lilac, rose and gold, with a moon and the first stars
        "seaside"  the sea, a little sailboat, and sand */
   scene: "sky" as "sky" | "meadow" | "dusk" | "seaside",
+  // The small things that move in the background: a hot-air balloon, a bird
+  // that lands on the box, butterflies, fireflies, a sailing boat. `false`
+  // leaves the page still.
+  extras: true,
 
   /* ── the link preview ───────────────────────────────────────────────────
      What shows when you paste the link into a message. */

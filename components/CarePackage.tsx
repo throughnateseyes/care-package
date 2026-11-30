@@ -4,9 +4,10 @@ import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { config, type GiftId } from "@/care-package.config";
 import { Bloom, DriftingPetals, Sprig } from "./Breath";
-import { Backdrop, BoxBody, BoxLid, Clouds, DinnerGift, EnvelopeGift, FlowersGift, MusicGift, Shadow, TicketsGift, Truck } from "./art";
+import { Backdrop, BoxBody, BoxLid, Clouds, DinnerGift, EnvelopeGift, FlowersGift, MusicGift, Shadow, TicketsGift, Truck, useScene } from "./art";
 import { Card, DinnerCard, LetterCard, MovieCard, MusicCard } from "./cards";
 import FlowerMoment from "./FlowerMoment";
+import World, { Bird, ShootingStar } from "./World";
 import { useJukebox } from "./useJukebox";
 import { sfx } from "./sfx";
 
@@ -129,6 +130,8 @@ export default function CarePackage() {
   const [opened, setOpened] = useState<Set<GiftId>>(new Set());
   const [blooms, setBlooms] = useState<{ id: number; x: number; y: number; n: number }[]>([]);
   const reduced = useRef(false);
+  const scene = useScene();
+  const [stars, setStars] = useState<{ id: number; x: number; y: number }[]>([]);
 
   // One player, two songs (useSong.ts says why one): "wind of tomorrow" from
   // their first tap, "our own summer" while the record is open.
@@ -258,11 +261,22 @@ export default function CarePackage() {
         if (phase !== "open" || card) return;
         if ((e.target as HTMLElement).closest("button, a, .cp-gift, .cp-box")) return;
         sfx.tick();
+        // at dusk, a tap on the sky is a shooting star
+        if (scene === "dusk" && config.extras && e.clientY < window.innerHeight * 0.36) {
+          const id = Date.now();
+          setStars((s) => [...s.slice(-3), { id, x: e.clientX, y: e.clientY }]);
+          window.setTimeout(() => setStars((s) => s.filter((i) => i.id !== id)), 1600);
+          return;
+        }
         bloomAt(e.clientX, e.clientY, 7);
       }}
     >
-      <Backdrop />
+      <Backdrop scene={scene} />
       <Clouds />
+      {config.extras && <World scene={scene} />}
+      {stars.map((s) => (
+        <ShootingStar key={s.id} x={s.x} y={s.y} />
+      ))}
       <DriftingPetals />
 
       <div className="cp-stage" ref={stage.ref}>
@@ -507,6 +521,13 @@ function Delivery({
   const [open, setOpen] = useState(instant);
   const [honk, setHonk] = useState(false);
   const [puff, setPuff] = useState(0);
+  // the bird: it comes once the box has landed and leaves when it is opened
+  const [bird, setBird] = useState<"coming" | "sitting" | "going" | null>(null);
+  useEffect(() => {
+    if (phase !== "arrived") return;
+    const id = window.setTimeout(() => setBird("coming"), 900);
+    return () => window.clearTimeout(id);
+  }, [phase]);
   const alive = useRef(true);
 
   // the wheels roll exactly as far as the truck travels
@@ -623,6 +644,7 @@ function Delivery({
   const openBox = useCallback(async () => {
     if (phase !== "arrived") return;
     setPhase("opening");
+    setBird((b) => (b ? "going" : null));
     sfx.unlock();
     buzz(10);
     const el = artRef.current;
@@ -743,6 +765,23 @@ function Delivery({
             <i />
             <i />
           </span>
+        )}
+        {config.extras && !instant && bird && (
+          <motion.div
+            className="cp-bird-flight"
+            initial={{ x: W * 0.55, y: -H * 0.42, opacity: 0 }}
+            animate={bird === "going" ? { x: -W * 0.7, y: -H * 0.5, opacity: [1, 1, 0] } : { x: 0, y: 0, opacity: 1 }}
+            transition={bird === "going" ? { duration: 1.5, ease: [0.4, 0, 0.8, 0.6] } : { duration: 1.7, ease: [0.2, 0.7, 0.3, 1] }}
+            onAnimationComplete={() => setBird((b) => (b === "coming" ? "sitting" : b === "going" ? null : b))}
+          >
+            <Bird
+              state={bird}
+              onPoke={() => {
+                sfx.chirp();
+                buzz(6);
+              }}
+            />
+          </motion.div>
         )}
         <button
           type="button"

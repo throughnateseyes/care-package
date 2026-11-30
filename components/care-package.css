@@ -1402,3 +1402,237 @@ div.cp-env-page,
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------ the world
+   The small things that move in the background (World.tsx). All of it is
+   transform only, so a phone moves pictures it already has and repaints
+   nothing. */
+.cp-world {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.cp-world > div {
+  position: absolute;
+  will-change: transform;
+}
+
+/* the balloon: across the sky in a few minutes, rising a little as it goes */
+.cp-balloon {
+  left: 0;
+  top: 19%;
+  width: clamp(34px, 8vw, 58px);
+  animation: cp-balloon 170s linear infinite;
+  animation-delay: -62s;
+}
+.cp-balloon > div {
+  animation: cp-bobble 6s ease-in-out infinite alternate;
+}
+@keyframes cp-balloon {
+  from { translate: -90px 0; }
+  to { translate: 108vw -9vh; }
+}
+@keyframes cp-bobble {
+  from { transform: translateY(0) rotate(-2deg); }
+  to { transform: translateY(-7px) rotate(2deg); }
+}
+
+/* the paper plane: one pass with a dip in it, then a long wait */
+.cp-plane {
+  left: 0;
+  top: 27%;
+  width: 40px;
+  animation: cp-plane 34s linear infinite;
+  animation-delay: -4s;
+}
+@keyframes cp-plane {
+  0% { transform: translate(-60px, 0) rotate(10deg); }
+  9% { transform: translate(28vw, 34px) rotate(16deg); }
+  15% { transform: translate(50vw, 26px) rotate(-12deg); }
+  27%, 100% { transform: translate(112vw, -46px) rotate(-8deg); }
+}
+
+/* butterflies: each wanders a loop of its own; the inner box is the flap */
+.cp-butterfly {
+  width: 20px;
+  animation: cp-wander 19s ease-in-out infinite;
+}
+.cp-butterfly[data-n="0"] {
+  left: 16%;
+  top: 76%;
+}
+.cp-butterfly[data-n="1"] {
+  left: 70%;
+  top: 80%;
+  animation-duration: 23s;
+  animation-delay: -9s;
+  animation-direction: reverse;
+}
+.cp-butterfly > div {
+  animation: cp-flap 0.22s ease-in-out infinite alternate;
+}
+@keyframes cp-wander {
+  0%, 100% { transform: translate(0, 0) rotate(-10deg); }
+  20% { transform: translate(34px, -30px) rotate(12deg); }
+  45% { transform: translate(82px, -8px) rotate(-6deg); }
+  70% { transform: translate(40px, 16px) rotate(14deg); }
+  85% { transform: translate(8px, -14px) rotate(-12deg); }
+}
+@keyframes cp-flap {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0.28); }
+}
+
+/* fireflies: drifting, and going dark and bright */
+.cp-firefly {
+  width: 20px;
+  margin: -10px 0 0 -10px;
+  animation-name: cp-fly, cp-blink;
+  animation-timing-function: ease-in-out, ease-in-out;
+  animation-iteration-count: infinite, infinite;
+  animation-direction: alternate, alternate;
+}
+@keyframes cp-fly {
+  from { translate: 0 0; }
+  to { translate: var(--dx) var(--dy); }
+}
+@keyframes cp-blink {
+  0%, 30% { opacity: 0.05; }
+  70%, 100% { opacity: 1; }
+}
+
+/* the boat: along the horizon and back, rocking */
+.cp-boat {
+  left: 0;
+  top: 25.7%;
+  width: clamp(26px, 6vw, 40px);
+  margin-top: calc(clamp(26px, 6vw, 40px) * -0.9);
+  animation: cp-sail 150s ease-in-out infinite alternate;
+  animation-delay: -40s;
+}
+.cp-boat > div {
+  transform-origin: 50% 85%;
+  animation: cp-rock 3.6s ease-in-out infinite alternate;
+}
+@keyframes cp-sail {
+  from { translate: 8vw 0; }
+  to { translate: 84vw 0; }
+}
+@keyframes cp-rock {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(3deg) translateY(1px); }
+}
+
+/* gulls: across, high up, flapping */
+.cp-gull {
+  left: 0;
+  top: 13%;
+  width: 22px;
+  animation: cp-gull 31s linear infinite;
+}
+.cp-gull[data-n="1"] {
+  top: 17%;
+  width: 16px;
+  animation-delay: -1.6s;
+}
+.cp-gull canvas + canvas {
+  position: absolute;
+  inset: 0;
+}
+.cp-gull canvas {
+  animation: cp-frame-a 0.5s steps(1) infinite;
+}
+.cp-gull canvas + canvas {
+  animation-name: cp-frame-b;
+}
+@keyframes cp-gull {
+  0% { translate: 110vw 0; }
+  45%, 100% { translate: -60px -5vh; }
+}
+@keyframes cp-frame-a {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+@keyframes cp-frame-b {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+/* a shooting star, where the dusk sky was tapped */
+.cp-star {
+  position: fixed;
+  width: 120px;
+  margin: -6px 0 0 -112px;
+  pointer-events: none;
+  z-index: 5;
+  animation: cp-star 1.5s ease-out forwards;
+}
+@keyframes cp-star {
+  0% { opacity: 1; translate: 40px -14px; }
+  55% { opacity: 1; }
+  100% { opacity: 0; translate: -30px 10px; }
+}
+
+/* the bird, on the box's bow */
+.cp-bird-flight {
+  position: absolute;
+  left: 50%;
+  top: 3%;
+  width: 22%;
+  margin-left: -4%;
+  z-index: 6;
+}
+.cp-bird {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.cp-bird span {
+  display: block;
+}
+.cp-bird-up,
+.cp-bird-down {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+/* in the air: the sitting bird is hidden and the two flap drawings take turns */
+.cp-bird:not([data-state="sitting"]) .cp-bird-sit {
+  opacity: 0;
+}
+.cp-bird:not([data-state="sitting"]) .cp-bird-up {
+  animation: cp-frame-a 0.22s steps(1) infinite;
+}
+.cp-bird:not([data-state="sitting"]) .cp-bird-down {
+  animation: cp-frame-b 0.22s steps(1) infinite;
+}
+/* sitting: a look round and a hop, now and then */
+.cp-bird[data-state="sitting"] {
+  transform-origin: 50% 90%;
+  animation: cp-perch 4.2s ease-in-out infinite;
+}
+.cp-bird[data-state="sitting"]:active {
+  animation: cp-hop 0.3s ease-out;
+}
+@keyframes cp-perch {
+  0%, 62%, 100% { transform: rotate(0) translateY(0); }
+  68% { transform: rotate(-9deg) translateY(0); }
+  76% { transform: rotate(4deg) translateY(0); }
+  84% { transform: rotate(0) translateY(-12%); }
+  90% { transform: rotate(0) translateY(0); }
+}
+@keyframes cp-hop {
+  50% { transform: translateY(-30%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-world,
+  .cp-star {
+    display: none;
+  }
+}
+/* nothing behind an open card needs to move */
+.cp-root[data-card] .cp-world * {
+  animation-play-state: paused;
+}

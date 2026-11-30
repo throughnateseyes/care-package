@@ -64,6 +64,14 @@ export default function Lab() {
       {cell("petals", 60, <div style={{ display: "flex", gap: 6 }}>{[1, 2, 3].map((i) => <div key={i} style={{ width: 16 }}><Drawing draw={D.petal(i)} vb={D.PETAL_VB} seed={i} /></div>)}</div>)}
       {cell("cloud", 220, <Drawing draw={D.cloud} vb={D.CLOUD_VB} seed={18} />)}
       {cell("shadow", 120, <Drawing draw={D.groundShadow} vb={D.SHADOW_VB} seed={19} />)}
+      {cell("balloon", 58, <Drawing draw={D.balloon} vb={D.BALLOON_VB} seed={60} drawIn={drawIn} />)}
+      {cell("bird: sit, up, down", 150, <div style={{ display: "flex", gap: 8 }}>{(["sit", "up", "down"] as const).map((pose) => <div key={pose} style={{ width: 44 }}><Drawing draw={D.bird(pose)} vb={D.BIRD_VB} seed={71} /></div>)}</div>)}
+      {cell("paper plane", 46, <Drawing draw={D.paperPlane} vb={D.PLANE_VB} seed={61} />)}
+      {cell("butterflies", 70, <div style={{ display: "flex", gap: 10 }}>{["#d76f88", "#f0cc70"].map((c) => <div key={c} style={{ width: 26 }}><Drawing draw={D.butterfly(c)} vb={D.BUTTERFLY_VB} seed={62} /></div>)}</div>)}
+      {cell("firefly", 30, <div style={{ background: "#b9a6d9", padding: 4 }}><Drawing draw={D.firefly} vb={D.FIREFLY_VB} seed={64} /></div>)}
+      {cell("gulls", 70, <div style={{ display: "flex", gap: 10 }}>{(["up", "down"] as const).map((pose) => <div key={pose} style={{ width: 28 }}><Drawing draw={D.gull(pose)} vb={D.GULL_VB} seed={66} /></div>)}</div>)}
+      {cell("sailboat", 44, <div style={{ background: "#b9cbea", padding: 4 }}><Drawing draw={D.sailboat} vb={D.BOAT_VB} seed={65} /></div>)}
+      {cell("shooting star", 130, <div style={{ background: "#b9a6d9", padding: 4 }}><Drawing draw={D.shootingStar} vb={D.STAR_VB} seed={70} drawIn={drawIn} /></div>)}
       {cell("bouquet, in the round", 200, <Drawing draw={D.bouquet(0.6)} vb={D.BOUQUET_VB} seed={50} drawIn={drawIn} />)}
       {D.SCENES.map((sc) => cell(`scene: ${sc}`, 230, <div style={{ background: "#f7f0e4", outline: "1px solid #e6dccb" }}><Drawing draw={D.backdrop(390, 720, sc)} vb={[0, 0, 390, 720]} seed={40} /></div>))}
     </main>

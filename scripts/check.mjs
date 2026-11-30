@@ -34,6 +34,8 @@ if (config.truck.side.length > 16) warnings.push(`The truck says "${config.truck
 // background
 if (!["sky", "meadow", "dusk", "seaside"].includes(config.scene)) problems.push(`scene is "${config.scene}". It must be one of "sky", "meadow", "dusk", "seaside".`);
 
+if (typeof config.extras !== "boolean") problems.push("`extras` must be true or false.");
+
 // letter
 const L = config.letter;
 if (L.photos.length) {
