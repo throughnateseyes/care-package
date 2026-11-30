@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Drawing from "./Drawing";
 import * as D from "./drawings";
 import { INK, rng } from "./marks";
@@ -8,6 +8,8 @@ import { INK, rng } from "./marks";
 /**
  * The few things that MOVE in the background, behind the truck and the gifts.
  * Which ones depends on the scene:
+ *
+ * Where there is a town there is a windmill, and its sails turn.
  *
  *   sky      a hot-air balloon, and now and then a paper plane
  *   meadow   the balloon, and two butterflies near the grass
@@ -29,8 +31,26 @@ export default function World({ scene }: { scene: D.Scene }) {
   const gullUp = useMemo(() => D.gull("up"), []);
   const gullDown = useMemo(() => D.gull("down"), []);
 
+  // the windmill is painted into the backdrop; its sails go on top, here,
+  // at the same spot, so they can turn
+  const [win, setWin] = useState<[number, number] | null>(null);
+  useEffect(() => {
+    const read = () => setWin([window.innerWidth, window.innerHeight]);
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, []);
+  const mill = win ? D.windmillSpot(win[0], win[1], scene) : null;
+
   return (
     <div className="cp-world" aria-hidden>
+      {mill && (
+        <div className="cp-sails" style={{ left: mill.x - 24 * mill.u, top: mill.top - 24 * mill.u, width: 48 * mill.u }}>
+          <div>
+            <Drawing draw={D.sails} vb={D.SAILS_VB} seed={74} />
+          </div>
+        </div>
+      )}
       {scene !== "seaside" && (
         <div className="cp-balloon">
           <div>

@@ -569,67 +569,311 @@ export const cloud: Draw = (pen) => {
 /* ------------------------------------------------- the world around it */
 
 /**
- * A row of small far-off houses and trees standing on a line: the town the
- * truck is driving through. Kept pale and small so it stays in the distance,
- * and broken into clusters with gaps, the way a village sits along a road.
+ * A town along a line: houses of a few kinds, a church, trees, lamp posts,
+ * a washing line here and there, smoke from a chimney. Kept pale and small so
+ * it stays in the distance. `skip` is a stretch of the line to leave empty
+ * (the windmill stands there).
  */
-function town(pen: Pen, w: number, base: number, u: number, seed: number) {
+function town(pen: Pen, w: number, base: number, u: number, seed: number, skip?: [number, number]) {
   const r = rng(seed);
-  const roofs = [INK.rose, INK.ochre, INK.blue, INK.umber];
-  let x = 10 + r() * 30;
-  let run: [number, number] | null = null;
-  const ground = () => {
-    if (run && run[1] - run[0] > 8) pen.line([[run[0] - 6, base + 0.5], [run[1] + 6, base]], { w: 0.8, a: 0.4 });
-    run = null;
+  const roofs = [INK.rose, INK.ochre, INK.blue, INK.umber, INK.rose];
+  const rect = (x: number, y: number, bw: number, bh: number): P[] => [[x, y], [x, y - bh], [x + bw, y - bh], [x + bw, y]];
+  const win = (x: number, y: number, s: number) => pen.wash(rect(x, y, s, s * 1.2), INK.butter, { a: 0.88, miss: 0.15, ...poly });
+  const thin = { straight: true, w: 0.8, a: 0.6, wobble: 0.3 } as const;
+  const smoke = (x: number, y: number) => {
+    for (let i = 0; i < 3; i++) pen.line(oval(x + i * 2.4 * u + (r() - 0.5) * 2, y - i * 5 * u, (1.6 + i * 0.8) * u), { closed: true, straight: true, w: 0.7, a: 0.4 - i * 0.08 });
   };
-  while (x < w - 20) {
-    const k = r();
-    if (k < 0.2) {
-      // a stretch of nothing
-      ground();
-      x += (50 + r() * 90) * u;
+  const house = (x: number, bw: number, bh: number, rh: number, floors: number) => {
+    const body = rect(x, base, bw, bh);
+    const roof: P[] = [[x - 2 * u, base - bh], [x + bw / 2, base - bh - rh], [x + bw + 2 * u, base - bh]];
+    const smoky = r() < 0.4;
+    if (smoky) {
+      const cx = x + bw * 0.7, c = rect(cx, base - bh - rh * 0.25, 3 * u, rh * 0.75 + 2 * u);
+      pen.paper(c, poly);
+      pen.wash(c, INK.umber, { a: 0.45, miss: 0.2, ...poly });
+      if (r() < 0.6) smoke(cx + 1.5 * u, base - bh - rh - 5 * u);
+    }
+    pen.paper(body, poly);
+    pen.paper(roof, poly);
+    pen.wash(body, [INK.shade, INK.blush, INK.butter][Math.floor(r() * 3)], { a: 0.2, miss: 0.4, ...poly });
+    pen.wash(roof, roofs[Math.floor(r() * roofs.length)], { a: 0.58, miss: 0.5, ...poly });
+    pen.line(body, { closed: true, ...thin });
+    pen.line(roof, { closed: true, ...thin });
+    const s = Math.min(bw * 0.24, 4.4 * u);
+    for (let f = 0; f < floors; f++) {
+      const wy = base - bh + (bh / floors) * f + s * 1.6;
+      win(x + bw * 0.16, wy, s);
+      if (bw > 20 * u || f > 0) win(x + bw * 0.84 - s, wy, s);
+    }
+    const dx = bw > 20 * u ? x + bw * 0.5 - 1.6 * u : x + bw * 0.62;
+    pen.wash(rect(dx, base, 3.2 * u, Math.min(bh * 0.55, 8 * u)), INK.umber, { a: 0.55, miss: 0.2, ...poly });
+  };
+  const church = (x: number) => {
+    const tw = 7 * u, th = 27 * u, bw = 17 * u, bh = 13 * u;
+    const tower = rect(x, base, tw, th), spire: P[] = [[x - 1.5 * u, base - th], [x + tw / 2, base - th - 13 * u], [x + tw + 1.5 * u, base - th]];
+    const nave = rect(x + tw, base, bw, bh), roof: P[] = [[x + tw, base - bh], [x + tw + 2 * u, base - bh - 8 * u], [x + tw + bw, base - bh - 8 * u], [x + tw + bw + 2 * u, base - bh]];
+    for (const sh of [nave, roof, tower, spire]) pen.paper(sh, poly);
+    pen.wash(nave, INK.shade, { a: 0.18, miss: 0.3, ...poly });
+    pen.wash(tower, INK.shade, { a: 0.24, miss: 0.3, ...poly });
+    pen.wash(roof, INK.blue, { a: 0.6, miss: 0.4, ...poly });
+    pen.wash(spire, INK.blue, { a: 0.7, miss: 0.3, ...poly });
+    for (const sh of [nave, roof, tower, spire]) pen.line(sh, { closed: true, ...thin });
+    pen.wash(oval(x + tw / 2, base - th * 0.72, 1.7 * u), INK.butter, { a: 0.9, raw: true, miss: 0.1 });
+    pen.wash(rect(x + tw + bw * 0.42, base, 3.4 * u, 7.5 * u), INK.umber, { a: 0.55, miss: 0.2, ...poly });
+    win(x + tw + bw * 0.14, base - bh * 0.3, 3 * u);
+    win(x + tw + bw * 0.7, base - bh * 0.3, 3 * u);
+    return tw + bw;
+  };
+  const tree = (x: number, tall: boolean) => {
+    if (tall) {
+      const th = (24 + r() * 10) * u;
+      pen.wash(oval(x + 4 * u, base - th * 0.52, 4 * u, th * 0.5), INK.sage, { a: 0.52, raw: true, miss: 0.6 });
+      pen.line([[x + 4 * u, base], [x + 4 * u, base - th * 0.3]], { color: INK.umber, w: 1, a: 0.6 });
+      return 8 * u;
+    }
+    const th = (15 + r() * 10) * u, cr = (6 + r() * 3.5) * u;
+    pen.line([[x + cr, base], [x + cr + (r() - 0.5) * 2, base - th + cr]], { color: INK.umber, w: 1.1, a: 0.7 });
+    pen.wash(oval(x + cr, base - th, cr, cr * (0.9 + r() * 0.3)), INK.sage, { a: 0.52, raw: true, miss: 0.8 });
+    pen.wash(oval(x + cr + cr * 0.25, base - th + cr * 0.25, cr * 0.6), INK.sage, { a: 0.3, raw: true, miss: 0.5 });
+    return cr * 2;
+  };
+
+  let x = 4 + r() * 12;
+  let last: { x0: number; x1: number; top: number } | null = null;
+  let hadChurch = false;
+  const line: [number, number][] = [];
+  while (x < w - 8) {
+    if (skip && x > skip[0] - 30 * u && x < skip[1]) {
+      x = skip[1] + 4 * u;
+      last = null;
       continue;
     }
+    const k = r();
     const start = x;
-    if (k < 0.62) {
-      const bw = (15 + r() * 10) * u, bh = (11 + r() * 8) * u, rh = (7 + r() * 5) * u;
-      const body: P[] = [[x, base], [x, base - bh], [x + bw, base - bh], [x + bw, base]];
-      const roof: P[] = [[x - 2 * u, base - bh], [x + bw / 2, base - bh - rh], [x + bw + 2 * u, base - bh]];
-      if (r() < 0.4) {
-        const cx = x + bw * 0.72;
-        pen.paper([[cx, base - bh - rh * 0.2], [cx, base - bh - rh - 2 * u], [cx + 3 * u, base - bh - rh - 2 * u], [cx + 3 * u, base - bh]], poly);
-        pen.wash([[cx, base - bh - rh * 0.2], [cx, base - bh - rh - 2 * u], [cx + 3 * u, base - bh - rh - 2 * u], [cx + 3 * u, base - bh]], INK.umber, { a: 0.4, miss: 0.2, ...poly });
+    if (k < 0.07) {
+      // a little open ground, with a bush or two in it
+      const gap = (16 + r() * 30) * u;
+      if (r() < 0.7) pen.wash(oval(x + gap * 0.5, base - 2.6 * u, 5.5 * u, 3.4 * u), INK.sage, { a: 0.45, raw: true, miss: 0.5 });
+      x += gap;
+      last = null;
+    } else if (k < 0.62 || (k < 0.7 && hadChurch)) {
+      const kind = r();
+      const bw = (kind < 0.3 ? 12 + r() * 5 : kind < 0.55 ? 25 + r() * 9 : 15 + r() * 9) * u;
+      const bh = (kind < 0.3 ? 22 + r() * 9 : kind < 0.55 ? 11 + r() * 4 : 11 + r() * 8) * u;
+      const rh = (6 + r() * 5) * u;
+      // a washing line from the neighbour, when the neighbour is close
+      if (last && start - last.x1 > 5 * u && start - last.x1 < 22 * u && r() < 0.6) {
+        const y0 = last.top + 5 * u, y1 = base - bh + 4 * u, mx = (last.x1 + start) / 2, my = Math.max(y0, y1) + 3 * u;
+        pen.line([[last.x1, y0], [mx, my], [start, y1]], { w: 0.6, a: 0.55 });
+        [INK.rose, INK.paper, INK.blue].forEach((c, i) => {
+          const px = last!.x1 + ((start - last!.x1) * (i + 1)) / 4;
+          const sh = rect(px - 1.4 * u, my + 3.4 * u - Math.abs(i - 1) * u, 2.8 * u, 3.6 * u);
+          if (c === INK.paper) pen.paper(sh, poly);
+          else pen.wash(sh, c, { a: 0.8, miss: 0.1, ...poly });
+        });
       }
-      pen.paper(body, poly);
-      pen.paper(roof, poly);
-      pen.wash(body, r() < 0.5 ? INK.shade : INK.blush, { a: 0.2, miss: 0.4, ...poly });
-      pen.wash(roof, roofs[Math.floor(r() * roofs.length)], { a: 0.55, miss: 0.5, ...poly });
-      pen.line(body, { closed: true, straight: true, w: 0.8, a: 0.6, wobble: 0.3 });
-      pen.line(roof, { closed: true, straight: true, w: 0.8, a: 0.6, wobble: 0.3 });
-      // a lit window and a door
-      pen.wash([[x + bw * 0.16, base - bh * 0.78], [x + bw * 0.42, base - bh * 0.78], [x + bw * 0.42, base - bh * 0.42], [x + bw * 0.16, base - bh * 0.42]], INK.butter, { a: 0.85, miss: 0.2, ...poly });
-      pen.wash([[x + bw * 0.6, base], [x + bw * 0.6, base - bh * 0.6], [x + bw * 0.82, base - bh * 0.6], [x + bw * 0.82, base]], INK.umber, { a: 0.5, miss: 0.2, ...poly });
-      x += bw + (3 + r() * 9) * u;
-    } else if (k < 0.86) {
-      const th = (15 + r() * 10) * u, cr = (6 + r() * 3.5) * u;
-      pen.line([[x + cr, base], [x + cr + (r() - 0.5) * 2, base - th + cr]], { color: INK.umber, w: 1.1, a: 0.7 });
-      pen.wash(oval(x + cr, base - th, cr, cr * (0.9 + r() * 0.3)), INK.sage, { a: 0.5, raw: true, miss: 0.8 });
-      pen.wash(oval(x + cr + cr * 0.25, base - th + cr * 0.25, cr * 0.6), INK.sage, { a: 0.3, raw: true, miss: 0.5 });
-      x += cr * 2 + (2 + r() * 8) * u;
-    } else if (k < 0.94) {
-      const th = (24 + r() * 10) * u;
-      pen.wash(oval(x + 4 * u, base - th * 0.52, 4 * u, th * 0.5), INK.sage, { a: 0.5, raw: true, miss: 0.6 });
-      pen.line([[x + 4 * u, base], [x + 4 * u, base - th * 0.3]], { color: INK.umber, w: 1, a: 0.6 });
-      x += 8 * u + (3 + r() * 6) * u;
+      house(x, bw, bh, rh, kind < 0.3 ? 2 : 1);
+      last = { x0: x, x1: x + bw, top: base - bh };
+      x += bw + (2 + r() * 7) * u;
+      // a short run of fence, or flowers at the wall
+      if (r() < 0.22) {
+        const n = 3 + Math.floor(r() * 3);
+        for (let i = 0; i < n; i++) pen.line([[x + i * 3 * u, base], [x + i * 3 * u, base - 5 * u]], { w: 0.8, a: 0.55 });
+        pen.line([[x - u, base - 3.4 * u], [x + n * 3 * u, base - 3.4 * u]], { w: 0.7, a: 0.5 });
+        x += n * 3 * u + 3 * u;
+      } else if (r() < 0.3) pen.dab(x - 1.5 * u, base - 2 * u, 1.6 * u, r() < 0.5 ? INK.rose : INK.butter, 0.85);
+    } else if (k < 0.7) {
+      x += church(x) + (4 + r() * 6) * u;
+      hadChurch = true;
+      last = null;
+    } else if (k < 0.93) {
+      x += tree(x, r() < 0.3) + (1 + r() * 6) * u;
+      last = null;
     } else {
       const th = 20 * u;
       pen.line([[x + 3, base], [x + 3, base - th]], { w: 0.9, a: 0.6 });
       pen.dab(x + 3, base - th - 2.2 * u, 2.6 * u, INK.butter, 0.9);
-      x += 6 + (6 + r() * 10) * u;
+      x += 6 + (5 + r() * 8) * u;
     }
-    run = run ? [run[0], x] : [start, x];
+    if (line.length && start - line[line.length - 1][1] < 2) line[line.length - 1][1] = x;
+    else line.push([start, x]);
   }
-  ground();
+  for (const [a, b] of line) pen.line([[a - 4, base + 0.5], [Math.min(b, w + 10), base]], { w: 0.8, a: 0.4 });
+}
+
+/** Where the windmill stands, so the page can put turning sails on it. */
+export function windmillSpot(w: number, h: number, scene: Scene) {
+  if (scene === "seaside") return null;
+  const m = Math.min(w, h), u = Math.max(0.85, Math.min(1.3, m / 420));
+  const base = h * (scene === "meadow" ? 0.318 : scene === "dusk" ? 0.388 : 0.368);
+  return { x: w * (w > h ? 0.8 : 0.9), base, u, top: base - 30 * u };
+}
+
+function windmill(pen: Pen, x: number, base: number, u: number) {
+  const tower: P[] = [[x - 7 * u, base], [x - 4.4 * u, base - 28 * u], [x + 4.4 * u, base - 28 * u], [x + 7 * u, base]];
+  const cap: P[] = [[x - 5.4 * u, base - 28 * u], [x, base - 35 * u], [x + 5.4 * u, base - 28 * u]];
+  pen.paper(tower, poly);
+  pen.paper(cap, poly);
+  pen.wash(tower, INK.shade, { a: 0.26, miss: 0.3, ...poly });
+  pen.wash(cap, INK.rose, { a: 0.65, miss: 0.3, ...poly });
+  pen.line(tower, { closed: true, straight: true, w: 0.8, a: 0.65, wobble: 0.3 });
+  pen.line(cap, { closed: true, straight: true, w: 0.8, a: 0.65, wobble: 0.3 });
+  pen.wash([[x - 1.7 * u, base], [x - 1.7 * u, base - 7 * u], [x + 1.7 * u, base - 7 * u], [x + 1.7 * u, base]], INK.umber, { a: 0.55, miss: 0.2, ...poly });
+  pen.wash(oval(x, base - 17 * u, 1.6 * u), INK.butter, { a: 0.9, raw: true, miss: 0.1 });
+  pen.line([[x - 12 * u, base + 0.5], [x + 12 * u, base]], { w: 0.8, a: 0.4 });
+}
+
+/** The windmill's sails, on their own so they can turn. */
+export const SAILS_VB: VB = [-24, -24, 48, 48];
+export const sails: Draw = (pen) => {
+  for (let i = 0; i < 4; i++) {
+    const T = (pts: P[]) => turn(pts, i * 90 + 18, 0, 0);
+    const blade = T([[1.2, -4], [6.4, -5], [6.4, -22], [1.2, -22]]);
+    pen.paper(blade, poly);
+    pen.wash(blade, INK.shade, { a: 0.2, miss: 0.2, ...poly });
+    pen.line(blade, { closed: true, straight: true, w: 0.7, a: 0.7, wobble: 0.2 });
+    pen.line(T([[0, 0], [0, -22]]), { w: 1, a: 0.8, wobble: 0.2 });
+    for (const y of [-9, -13.5, -18]) pen.line(T([[1.2, y], [6.4, y]]), { w: 0.6, a: 0.45, wobble: 0.1 });
+  }
+  pen.dab(0, 0, 2, INK.umber, 0.9);
+};
+
+/** Low far hills behind the town, to give it somewhere to sit. */
+function hills(pen: Pen, w: number, base: number, u: number, seed: number, color: string) {
+  const r = rng(seed);
+  for (const [amp, a] of [[30, 0.16], [17, 0.2]] as const) {
+    const n = Math.max(5, Math.round(w / 130));
+    const top: P[] = Array.from({ length: n + 1 }, (_, i) => [-20 + ((w + 40) * i) / n, base - (5 + r() * amp) * u] as P);
+    pen.wash([...top, [w + 20, base + 1], [-20, base + 1]], color, { a, miss: 0 });
+  }
+}
+
+/** A bough of blossom coming in from the top left corner: where the petals
+ *  falling down the page are falling from. */
+function bough(pen: Pen, u: number, reach: number) {
+  const r = rng(77);
+  const main: P[] = [[-12, 26 * u], [reach * 0.3, 20 * u], [reach * 0.62, 34 * u], [reach, 30 * u]];
+  pen.line(main.slice(0, 3), { color: INK.umber, w: 3.4 * u, a: 0.75 });
+  pen.line(main.slice(1), { color: INK.umber, w: 1.8 * u, a: 0.75 });
+  const twigs: P[][] = [
+    [[reach * 0.2, 22 * u], [reach * 0.3, 44 * u], [reach * 0.26, 62 * u]],
+    [[reach * 0.48, 27 * u], [reach * 0.58, 10 * u], [reach * 0.74, 6 * u]],
+    [[reach * 0.68, 34 * u], [reach * 0.78, 52 * u]],
+    [[reach * 0.08, 24 * u], [reach * 0.12, 8 * u]],
+  ];
+  for (const t of twigs) pen.line(t, { color: INK.umber, w: 1.2 * u, a: 0.7 });
+  const pts = [...curve(main, false, 7), ...twigs.flatMap((t) => curve(t, false, 7))];
+  for (const [x, y] of pts) {
+    if (r() < 0.2) {
+      const a = r() * 6.3, l = (7 + r() * 5) * u;
+      pen.wash([[x, y], [x + Math.cos(a) * l * 0.5 - Math.sin(a) * 2.4 * u, y + Math.sin(a) * l * 0.5 + Math.cos(a) * 2.4 * u], [x + Math.cos(a) * l, y + Math.sin(a) * l], [x + Math.cos(a) * l * 0.5 + Math.sin(a) * 2.4 * u, y + Math.sin(a) * l * 0.5 - Math.cos(a) * 2.4 * u]], INK.sage, { a: 0.6, miss: 0.3 });
+    }
+    if (r() < 0.62) {
+      const bx = x + (r() - 0.5) * 12 * u, by = y + (r() - 0.5) * 12 * u, s = (2.2 + r() * 1.4) * u, a0 = r() * 6.3;
+      for (let i = 0; i < 5; i++) pen.wash(oval(bx + Math.cos(a0 + i * 1.257) * s, by + Math.sin(a0 + i * 1.257) * s, s * 0.82), r() < 0.25 ? INK.rose : INK.blush, { a: 0.7, raw: true, miss: 0.3 });
+      pen.dab(bx, by, s * 0.5, INK.ochre, 0.9);
+    }
+  }
+}
+
+/** One bottom corner of the page, grown over: a run of picket fence, bushes
+ *  behind it, a few flowers in front. It thins out toward the middle, which
+ *  stays bare. `reach` is how far in it grows, in the same small units as
+ *  everything else here (multiply by `u` for pixels). `m` mirrors it for the
+ *  right-hand corner. */
+function garden(pen: Pen, base: number, u: number, reach: number, seed: number, m: (x: number) => number) {
+  const r = rng(seed);
+  const M = (pts: P[]): P[] => pts.map(([x, y]) => [m(x), y]);
+  for (const [bx, br] of [[10, 30], [46, 24], [84, 18], [reach * 0.72, 12]] as const) {
+    const x = bx * u, rad = br * u;
+    pen.wash(M(oval(x, base - rad * 0.55, rad, rad * 0.78)), INK.sage, { a: 0.5, raw: true, miss: 1 });
+    pen.wash(M(oval(x + rad * 0.2, base - rad * 0.35, rad * 0.62, rad * 0.5)), INK.sage, { a: 0.3, raw: true, miss: 0.6 });
+    for (let i = 0; i < 4; i++) {
+      const fx = x + (r() - 0.5) * rad * 1.5, fy = base - rad * (0.35 + r() * 0.8);
+      pen.dab(m(fx), fy, (2.2 + r() * 1.6) * u, [INK.rose, INK.butter, INK.blush][i % 3], 0.9);
+    }
+  }
+  const posts = Math.floor((reach * 0.86) / 10);
+  for (const y of [base - 7 * u, base - 15 * u]) pen.line(M([[-6, y], [posts * 10 * u + 2 * u, y + (r() - 0.5)]]), { w: 0.9, a: 0.6 });
+  for (let i = 0; i < posts; i++) {
+    const x = 4 * u + i * 10 * u, t = base - 21 * u;
+    const post: P[] = M([[x, base + 2], [x, t + 3 * u], [x + 2.6 * u, t], [x + 5.2 * u, t + 3 * u], [x + 5.2 * u, base + 2]]);
+    pen.paper(post, poly);
+    pen.wash(post, INK.shade, { a: 0.14, miss: 0.2, ...poly });
+    pen.line(post, { straight: true, w: 0.8, a: 0.6, wobble: 0.25 });
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = (16 + r() * reach * 0.8) * u, top = base - (22 + r() * 16) * u;
+    pen.line(M([[x, base + 2], [x + (r() - 0.5) * 6, top]]), { color: INK.sage, w: 1.2, a: 0.85 });
+    tulip(pen, m(x + (r() - 0.5) * 3), top, 0.42 * u, (r() - 0.5) * 30, [INK.rose, INK.butter, INK.blush][i % 3]);
+  }
+  for (let i = 0; i < 9; i++) {
+    const gx = r() * reach * 1.1 * u;
+    for (const d of [-4, 0, 4]) pen.line(M([[gx + d * 0.4, base + 2], [gx + d, base - (6 + r() * 6) * u]]), { color: INK.sage, w: 1, a: 0.7 });
+  }
+}
+
+/** A big tree at the meadow's left edge, a swing hanging from it. */
+function oak(pen: Pen, x: number, base: number, u: number) {
+  pen.wash([[x - 5 * u, base + 3], [x - 3 * u, base - 46 * u], [x + 4 * u, base - 46 * u], [x + 6 * u, base + 3]], INK.umber, { a: 0.6 });
+  pen.line([[x + 2 * u, base - 40 * u], [x + 22 * u, base - 52 * u], [x + 40 * u, base - 50 * u]], { color: INK.umber, w: 2.4 * u, a: 0.7 });
+  for (const [dx, dy, rad] of [[-8, -64, 26], [14, -78, 24], [34, -62, 22], [6, -52, 20], [-22, -48, 16]] as const) {
+    pen.wash(oval(x + dx * u, base + dy * u, rad * u, rad * 0.86 * u), INK.sage, { a: 0.5, raw: true, miss: 1.2 });
+    pen.wash(oval(x + (dx + 5) * u, base + (dy + 5) * u, rad * 0.6 * u), INK.sage, { a: 0.28, raw: true, miss: 0.8 });
+  }
+  // the swing
+  pen.line([[x + 27 * u, base - 50 * u], [x + 26 * u, base - 15 * u]], { w: 0.8, a: 0.7 });
+  pen.line([[x + 37 * u, base - 50 * u], [x + 38 * u, base - 15 * u]], { w: 0.8, a: 0.7 });
+  pen.wash([[x + 24 * u, base - 15 * u], [x + 40 * u, base - 15 * u], [x + 40 * u, base - 12 * u], [x + 24 * u, base - 12 * u]], INK.rose, { a: 0.8, miss: 0.2, ...poly });
+}
+
+/** The seaside's two corners: a beach umbrella and a towel, a sandcastle,
+ *  and what the tide left. */
+function beach(pen: Pen, w: number, h: number, u: number) {
+  const r = rng(31);
+  // umbrella, bottom left
+  const ux = 46 * u, uy = h - 96 * u;
+  pen.line([[ux + 4 * u, uy], [ux - 6 * u, h - 14 * u]], { w: 1.4, a: 0.8 });
+  const rim = oval(ux, uy + 6 * u, 44 * u, 30 * u, 0.5, 1);
+  pen.paper([...rim, [ux + 44 * u, uy + 8 * u], [ux - 44 * u, uy + 8 * u]], { raw: true });
+  for (let i = 0; i < 6; i++) {
+    const a = rim[Math.round((i * (rim.length - 1)) / 6)], b = rim[Math.round(((i + 1) * (rim.length - 1)) / 6)];
+    const wedge: P[] = [[ux, uy - 22 * u], a, [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 5 * u], b];
+    if (i % 2 === 0) pen.wash(wedge, INK.rose, { a: 0.72, miss: 0.4 });
+    pen.line([[ux, uy - 22 * u], a], { w: 0.7, a: 0.5 });
+  }
+  pen.line(rim, { straight: true, w: 1, a: 0.75 });
+  pen.wash([[ux + 22 * u, h - 26 * u], [ux + 78 * u, h - 30 * u], [ux + 84 * u, h - 14 * u], [ux + 26 * u, h - 9 * u]], INK.blue, { a: 0.6 });
+  pen.line([[ux + 36 * u, h - 27 * u], [ux + 40 * u, h - 11 * u]], { color: INK.paper, w: 2.4, a: 0.8 });
+  pen.line([[ux + 56 * u, h - 29 * u], [ux + 60 * u, h - 12 * u]], { color: INK.paper, w: 2.4, a: 0.8 });
+  // sandcastle, bottom right
+  const cx = w - 62 * u, cy = h - 12 * u;
+  const tower = (x: number, tw: number, th: number) => {
+    const t: P[] = [[x, cy], [x, cy - th], [x + tw * 0.25, cy - th], [x + tw * 0.25, cy - th - 3 * u], [x + tw * 0.5, cy - th - 3 * u], [x + tw * 0.5, cy - th], [x + tw * 0.75, cy - th], [x + tw * 0.75, cy - th - 3 * u], [x + tw, cy - th - 3 * u], [x + tw, cy]];
+    pen.paper(t, poly);
+    pen.wash(t, INK.ochre, { a: 0.42, miss: 0.4, ...poly });
+    pen.line(t, { straight: true, w: 0.8, a: 0.6, wobble: 0.3 });
+  };
+  tower(cx - 26 * u, 16 * u, 22 * u);
+  tower(cx + 14 * u, 16 * u, 22 * u);
+  tower(cx - 8 * u, 20 * u, 34 * u);
+  pen.wash([[cx - 1.6 * u, cy], [cx - 1.6 * u, cy - 11 * u], [cx + 5.6 * u, cy - 11 * u], [cx + 5.6 * u, cy]], INK.umber, { a: 0.5, miss: 0.2, ...poly });
+  pen.line([[cx + 2 * u, cy - 37 * u], [cx + 2 * u, cy - 52 * u]], { w: 0.9, a: 0.8 });
+  pen.wash([[cx + 2 * u, cy - 52 * u], [cx + 13 * u, cy - 48.5 * u], [cx + 2 * u, cy - 45 * u]], INK.rose, { a: 0.85, miss: 0.2, ...poly });
+  pen.wash(oval(cx, cy + 2, 40 * u, 5 * u), INK.ochre, { a: 0.25, raw: true, miss: 0.6 });
+  // shells and a starfish
+  for (let i = 0; i < 7; i++) {
+    const x = (i % 2 ? w - (110 + r() * 90) * u : (110 + r() * 80) * u), y = h - (10 + r() * 34) * u;
+    pen.dab(x, y, (2.4 + r() * 1.8) * u, [INK.blush, INK.paper, INK.butter][i % 3], 0.9);
+    pen.line(oval(x, y, 2 * u, 2 * u, 0.5, 1.1), { straight: true, w: 0.6, a: 0.5 });
+  }
+  const sx = w - 150 * u, sy = h - 22 * u;
+  const star: P[] = Array.from({ length: 10 }, (_, i) => {
+    const a = (i / 10) * Math.PI * 2 - 1.4, rr = (i % 2 ? 3 : 7.5) * u;
+    return [sx + Math.cos(a) * rr, sy + Math.sin(a) * rr] as P;
+  });
+  pen.wash(star, INK.rose, { a: 0.75, miss: 0.3 });
+  pen.line(star, { closed: true, w: 0.7, a: 0.6 });
 }
 
 /** A lighthouse on a rock: the seaside's one building. */
@@ -774,6 +1018,83 @@ export const shootingStar: Draw = (pen) => {
   pen.paper(oval(10, 40, 1.6));
 };
 
+/* -------------------------------------------------- what the title sits on */
+
+export type TitleStyle = "bare" | "ribbon" | "tag" | "cloud";
+export const TITLE_STYLES: TitleStyle[] = ["bare", "ribbon", "tag", "cloud"];
+
+/**
+ * The thing behind the title, so the words are never lost against the sky.
+ * Drawn to the size the words turn out to be (`w` by `h`, CSS pixels).
+ *
+ *   bare    the sky is simply not painted there: a patch of paper left dry
+ *   ribbon  a ribbon with two tails
+ *   tag     a gift tag on a string, the kind tied to a present
+ *   cloud   a cloud
+ */
+export function titlePlate(kind: TitleStyle, w: number, h: number, scene: Scene): Draw {
+  return (pen) => {
+    const k = rng(5);
+    const skyEdge = scene === "dusk" ? "#9a86c4" : "#8fa9d6";
+    if (kind === "bare") {
+      const rad = Math.min((h - 8) / 2, 64);
+      const pts = box(5, 5, w - 10, h - 10, rad).map(([x, y]) => [x + (k() - 0.5) * 7, y + (k() - 0.5) * 7] as P);
+      pen.paper(pts);
+      pen.line(pts, { closed: true, color: skyEdge, a: 0.34, w: 1.2, wobble: 1.6 });
+      return;
+    }
+    if (kind === "ribbon") {
+      const tw = Math.min(42, w * 0.11), x0 = tw * 0.8, x1 = w - tw * 0.8, y0 = 3, y1 = h - 13;
+      for (const side of [0, 1]) {
+        const m = (pts: P[]) => (side ? flip(pts, w / 2) : pts);
+        const tail = m([[x0 + 12, y0 + 10], [2, y0 + 12], [tw * 0.42, (y0 + y1) / 2 + 9], [2, y1 + 10], [x0 + 12, y1 + 8]]);
+        pen.paper(tail, poly);
+        pen.wash(tail, INK.rose, { a: 0.62, miss: 0.6, ...poly });
+        pen.line(tail, { closed: true, straight: true, w: 1.1 });
+      }
+      for (const side of [0, 1]) {
+        const m = (pts: P[]) => (side ? flip(pts, w / 2) : pts);
+        pen.wash(m([[x0, y1], [x0 + 12, y1 + 8], [x0 + 12, y1]]), INK.wine, { a: 0.6, miss: 0.2, ...poly });
+      }
+      const band: P[] = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+      pen.paper(band, poly);
+      pen.wash(band, INK.blush, { a: 0.42, miss: 0.8, ...poly });
+      pen.wash([[x0, y1 - (y1 - y0) * 0.3], [x1, y1 - (y1 - y0) * 0.34], [x1, y1], [x0, y1]], INK.blush, { a: 0.24, miss: 0.4, ...poly });
+      pen.line(band, { closed: true, straight: true, twice: true, w: 1.2 });
+      pen.line([[x0 + 8, y0 + 6], [x1 - 8, y0 + 6]], { w: 0.8, a: 0.3 });
+      pen.line([[x0 + 8, y1 - 6], [x1 - 8, y1 - 6]], { w: 0.8, a: 0.3 });
+      return;
+    }
+    if (kind === "tag") {
+      const c = 24;
+      const body: P[] = [[3, c + 2], [c, 3], [w - c, 3], [w - 3, c + 2], [w - 3, h - 4], [3, h - 4]];
+      pen.paper(body, poly);
+      pen.wash(body, INK.ochre, { a: 0.2, miss: 0.8, ...poly });
+      pen.wash([[3, h * 0.7], [w - 3, h * 0.66], [w - 3, h - 4], [3, h - 4]], INK.ochre, { a: 0.12, miss: 0.4, ...poly });
+      pen.line(body, { closed: true, straight: true, twice: true, w: 1.2 });
+      pen.line([[10, c + 6], [c + 4, 10], [w - c - 4, 10], [w - 10, c + 6], [w - 10, h - 11], [10, h - 11]], { closed: true, straight: true, w: 0.8, a: 0.28 });
+      // the hole the string goes through, with its paper ring
+      pen.wash(oval(w / 2, 17, 8), INK.ochre, { a: 0.45, raw: true, miss: 0.3 });
+      pen.wash(oval(w / 2, 17, 3.6), skyEdge, { a: 0.7, raw: true, miss: 0.2 });
+      pen.line(oval(w / 2, 17, 8), { closed: true, straight: true, w: 0.8, a: 0.6 });
+      pen.line(oval(w / 2, 17, 3.6), { closed: true, straight: true, w: 0.8, a: 0.7 });
+      return;
+    }
+    // cloud
+    const n = Math.max(4, Math.round(w / 78));
+    const top: P[] = [];
+    for (let i = 0; i <= n; i++) {
+      const x = 12 + ((w - 24) * i) / n;
+      if (i > 0) top.push([x - (w - 24) / n / 2, h * (0.03 + k() * 0.12)]);
+      if (i < n) top.push([x + (i === 0 ? 0 : 0), h * (0.26 + k() * 0.08)]);
+    }
+    const body: P[] = [[8, h * 0.6], ...top, [w - 8, h * 0.6], [w * 0.86, h - 7], [w * 0.5, h - 4], [w * 0.14, h - 7]];
+    pen.paper(body);
+    pen.wash([[w * 0.1, h * 0.8], [w * 0.5, h * 0.76], [w * 0.9, h * 0.8], [w * 0.86, h - 9], [w * 0.5, h - 6], [w * 0.14, h - 9]], INK.sky, { a: 0.42, miss: 0.6 });
+    pen.line(body, { closed: true, w: 1, a: 0.42 });
+  };
+}
+
 /* ------------------------------------------------------------ the scenes */
 
 export type Scene = "sky" | "meadow" | "dusk" | "seaside";
@@ -807,11 +1128,23 @@ export function backdrop(w: number, h: number, scene: Scene = "sky"): Draw {
     const fromTop = (e: P[]): P[] => [[-30, -30], [w + 30, -30], ...e];
     const toBottom = (e: P[]): P[] => [...e, [-30, h + 30], [w + 30, h + 30]];
     const band = (top: P[], bottom: P[]): P[] => [...[...top].reverse(), ...bottom];
+    const mill = windmillSpot(w, h, scene);
+    const skip: [number, number] | undefined = mill ? [mill.x - 14 * u, mill.x + 14 * u] : undefined;
+    // how far in from each side the corners are allowed to grow
+    const reach = Math.min(w * 0.3, 190);
+    const corners = (base: number, seed: number) => {
+      garden(pen, base, u, reach / u, seed, (x) => x);
+      garden(pen, base, u, reach / u, seed + 1, (x) => w - x);
+    };
 
     if (scene === "sky") {
       // one pass of a loaded brush across the top; where it stopped, it dried
       pen.wash(fromTop(edge(0.36, 0.02)), "#a6c1ee", { a: 0.4, miss: 0 });
-      town(pen, w, h * 0.368, u, 3);
+      hills(pen, w, h * 0.368, u, 4, INK.sage);
+      town(pen, w, h * 0.368, u, 3, skip);
+      if (mill) windmill(pen, mill.x, mill.base, u);
+      bough(pen, u, Math.min(w * 0.24, 220));
+      corners(h - 4, 51);
       return;
     }
 
@@ -823,10 +1156,13 @@ export function backdrop(w: number, h: number, scene: Scene = "sky"): Draw {
       pen.wash(oval(sx, sy, sr * 1.9), INK.butter, { a: 0.3, raw: true, flat: true, miss: 0 });
       pen.paper(oval(sx, sy, sr));
       pen.wash(oval(sx, sy, sr), INK.butter, { a: 0.5, raw: true, miss: 0.6 });
-      town(pen, w, h * 0.318, u, 8);
+      hills(pen, w, h * 0.318, u, 9, INK.sage);
+      town(pen, w, h * 0.318, u, 8, skip);
+      if (mill) windmill(pen, mill.x, mill.base, u);
       // two hills, the near one over the far one
       const far = edge(0.815, 0.028), near = edge(0.9, 0.035);
       pen.wash(toBottom(far), INK.sage, { a: 0.26, miss: 0 });
+      oak(pen, Math.max(18, w * 0.035), far[far.length - 2][1] + 6, u);
       pen.wash(toBottom(near), INK.sage, { a: 0.34, miss: 0 });
       // grass, in tufts along each crest, and flowers scattered below them
       for (const crest of [far, near]) {
@@ -852,12 +1188,16 @@ export function backdrop(w: number, h: number, scene: Scene = "sky"): Draw {
       pen.wash(band(e1, e2), INK.blush, { a: 0.42, miss: 0 });
       pen.wash(band(e2, e3), INK.butter, { a: 0.4, miss: 0 });
       // a thin moon, and the first few stars, all of them bare paper
-      const mx = Math.max(40, w * 0.1), my = Math.max(42, h * 0.055), mr = m * 0.032;
+      const mx = w - Math.max(74, w * 0.12), my = Math.max(42, h * 0.055), mr = m * 0.032;
       pen.paper(oval(mx, my, mr));
       pen.wash(oval(mx + mr * 0.45, my - mr * 0.2, mr * 0.92), "#a996d4", { a: 0.6, raw: true, miss: 0.2 });
       const stars = Math.max(7, Math.round(w / 90));
       for (let i = 0; i < stars; i++) pen.paper(oval(r() * w, h * (0.02 + r() * 0.13), 1 + r() * 0.9));
-      town(pen, w, h * 0.388, u, 5);
+      hills(pen, w, h * 0.388, u, 6, "#8f86b8");
+      town(pen, w, h * 0.388, u, 5, skip);
+      if (mill) windmill(pen, mill.x, mill.base, u);
+      bough(pen, u, Math.min(w * 0.24, 220));
+      corners(h - 4, 61);
       return;
     }
 
@@ -879,6 +1219,7 @@ export function backdrop(w: number, h: number, scene: Scene = "sky"): Draw {
     }
     pen.line(shore, { color: INK.paper, w: 2.6, a: 0.9, wobble: 1 });
     lighthouse(pen, w * 0.93, h * 0.385, u);
+    beach(pen, w, h, u);
   };
 }
 

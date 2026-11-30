@@ -4,7 +4,8 @@ import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { config, type GiftId } from "@/care-package.config";
 import { Bloom, DriftingPetals, Sprig } from "./Breath";
-import { Backdrop, BoxBody, BoxLid, Clouds, DinnerGift, EnvelopeGift, FlowersGift, MusicGift, Shadow, TicketsGift, Truck, useScene } from "./art";
+import { Backdrop, BoxBody, BoxLid, Clouds, DinnerGift, EnvelopeGift, FlowersGift, MusicGift, Shadow, TicketsGift, TitlePlate, Truck, useScene } from "./art";
+import { TITLE_STYLES, type Scene, type TitleStyle } from "./drawings";
 import { Card, DinnerCard, LetterCard, MovieCard, MusicCard } from "./cards";
 import FlowerMoment from "./FlowerMoment";
 import World, { Bird, ShootingStar } from "./World";
@@ -280,7 +281,7 @@ export default function CarePackage() {
       <DriftingPetals />
 
       <div className="cp-stage" ref={stage.ref}>
-        <Title phase={phase} ready={tapReady} onBegin={begin} />
+        <Title phase={phase} ready={tapReady} onBegin={begin} scene={scene} />
 
         <Delivery
           key={run}
@@ -419,7 +420,13 @@ function usePlacement(holder: React.RefObject<HTMLDivElement | null>, place: "in
  * the top of the page, where it stays. Saying it twice in the first ten
  * seconds made both of them smaller.
  */
-function Title({ phase, ready, onBegin }: { phase: Phase; ready: boolean; onBegin: () => void }) {
+function Title({ phase, ready, onBegin, scene }: { phase: Phase; ready: boolean; onBegin: () => void; scene: Scene }) {
+  // ?title=tag on the address tries a treatment without editing the config
+  const [kind, setKind] = useState<TitleStyle>(config.titleStyle);
+  useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get("title") as TitleStyle | null;
+    if (want && TITLE_STYLES.includes(want)) setKind(want);
+  }, []);
   const intro = phase === "intro";
   const header = phase === "arrived" || phase === "opening" || phase === "open";
   return (
@@ -441,19 +448,22 @@ function Title({ phase, ready, onBegin }: { phase: Phase; ready: boolean; onBegi
       </AnimatePresence>
 
       {header && (
-        <header className="cp-header">
-          <div className="cp-title">
-            <Sprig seed={31} height={80} lean={-0.5} grow delay={0.7} className="cp-title-sprig l" />
-            <h1 className="cp-title-word">{config.box.title}</h1>
-            <Sprig seed={44} height={70} lean={0.55} grow delay={0.95} className="cp-title-sprig r" />
+        <header className="cp-header" data-title={kind}>
+          <div className="cp-title-box">
+            <TitlePlate kind={kind} scene={scene} bleed={kind === "bare" ? 20 : kind === "cloud" ? 14 : 0} />
+            <div className="cp-title">
+              {kind === "bare" && <Sprig seed={31} height={80} lean={-0.5} grow delay={0.7} className="cp-title-sprig l" />}
+              <h1 className="cp-title-word">{config.box.title}</h1>
+              {kind === "bare" && <Sprig seed={44} height={70} lean={0.55} grow delay={0.95} className="cp-title-sprig r" />}
+            </div>
+            <AnimatePresence>
+              {phase === "open" && (
+                <motion.p className="cp-hand cp-subhead" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: 1.1, duration: 0.8 } }}>
+                  {config.box.afterOpen}
+                </motion.p>
+              )}
+            </AnimatePresence>
           </div>
-          <AnimatePresence>
-            {phase === "open" && (
-              <motion.p className="cp-hand cp-subhead" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: 1.1, duration: 0.8 } }}>
-                {config.box.afterOpen}
-              </motion.p>
-            )}
-          </AnimatePresence>
         </header>
       )}
     </>
