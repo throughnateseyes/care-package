@@ -578,6 +578,13 @@
   width: clamp(17px, 19%, 24px);
   rotate: 9deg;
 }
+/* the dinner cloche has its "for 2" tag in that corner: the other side */
+.cp-gift-btn[data-gift="dinner"] .cp-gift-heart {
+  right: auto;
+  left: 6%;
+  top: 8%;
+  rotate: -9deg;
+}
 
 .cp-replay {
   position: absolute;
