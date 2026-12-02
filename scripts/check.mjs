@@ -28,7 +28,7 @@ const inPublic = (p) => join(root, "public", p.replace(/^\//, ""));
 
 // names
 if (config.to === "sam") warnings.push('`to` is still "sam". Set it to their name.');
-if (config.from === "alex") warnings.push('`from` is still "alex". Set it to yours.');
+if (config.from === "nate") warnings.push('`from` is still "nate", the sample name. Set it to yours.');
 if (config.truck.side.length > 16) warnings.push(`The truck says "${config.truck.side}" (${config.truck.side.length} letters). It shrinks to fit, but past about 16 it gets small.`);
 
 if (config.box.title.length > 20) notes.push(`The title is "${config.box.title}" (${config.box.title.length} letters). It shrinks to fit a phone; shorter reads bigger.`);
