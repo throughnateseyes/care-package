@@ -63,7 +63,7 @@ You need a free [GitHub](https://github.com/signup) account and a free [Vercel](
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fthroughnateseyes%2Fcare-package&project-name=care-package&repository-name=care-package)
 
-Vercel copies the project into your GitHub as a new repository of your own, not a fork (keep "private" ticked), and gives it a web address. Open it: you'll see a package for "sam" from "alex".
+Vercel copies the project into your GitHub as a new repository of your own, not a fork (keep "private" ticked), and gives it a web address. Open it: you'll see a package for "sam" from "nate".
 
 **2. Make it yours.** On GitHub, open your copy, click `care-package.config.ts`, then the pencil (✏️). Change `to` and `from` at the top first, then work down the file; every line has a note beside it. Click **Commit changes**. The new version is online in about a minute.
 

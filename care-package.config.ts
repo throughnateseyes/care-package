@@ -13,7 +13,7 @@
 /** Their name, or what you call them. It's painted on the truck and becomes the title. */
 const to = "sam";
 /** Your name, as you'd sign a note. */
-const from = "alex";
+const from = "nate";
 
 export const config = {
   to,
