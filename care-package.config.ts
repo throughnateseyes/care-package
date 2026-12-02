@@ -81,6 +81,9 @@ export const config = {
   dinner: {
     label: "dinner, on me", // read out by screen readers when the gift is tapped
     title: "dinner, on me",
+    // The restaurant, if you have one in mind: "lucia's", "that ramen place".
+    // It is written under the title as "at lucia's". "" leaves it open.
+    place: "",
     body: "one dinner, anywhere you want, whenever you want. i'll make the reservation, you just show up.",
     ps: "p.s. dress up. i will too ♡", // "" hides it
     redeem: "redeem dinner",
@@ -105,7 +108,7 @@ export const config = {
     redeemText: "movie night? 🎬",
     // hand-lettered on the two tickets
     cinema: "the picture house",
-    film: "your pick",
+    film: "your pick", // or the film you want to see together
     seats: [`next to ${from}`, `next to ${to}`],
   },
 
@@ -161,7 +164,7 @@ export const config = {
   flowers: {
     label: "flowers",
     note: "these are for you ♡",
-    turn: "drag to turn them, tap to put them back", // the hint under them; "" hides it
+    turn: "drag to turn", // the hint under them; "" hides it
   },
 };
 

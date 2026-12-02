@@ -116,6 +116,11 @@ export function DinnerCard({ onToast }: { onToast?: (x: number, y: number) => vo
       <motion.h2 className="cp-card-title" {...rise(0)}>
         {c.title}
       </motion.h2>
+      {c.place && (
+        <motion.p className="cp-hand cp-place" {...rise(0)}>
+          at {c.place}
+        </motion.p>
+      )}
       <motion.div className="cp-dinner-frame" {...rise(1)}>
         <DinnerScene onToast={onToast} />
       </motion.div>
@@ -165,9 +170,10 @@ function Ticket({ seat, no, tint, stub, onTorn }: { seat: string; no: string; ti
             <div>
               <i>time</i>any
             </div>
+            {/* a long name on the seat line is set smaller, so it stays on the ticket */}
             <div>
               <i>seat</i>
-              {seat}
+              <span style={{ display: "block", lineHeight: "5.04cqw", fontSize: `min(4.2cqw, ${(34 / (Math.max(seat.length, 1) * 0.47)).toFixed(2)}cqw)` }}>{seat}</span>
             </div>
           </div>
         </div>

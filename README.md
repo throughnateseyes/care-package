@@ -28,7 +28,7 @@
 |---|---|
 | **A letter** | Yours, typed onto lined paper, or photos of one you wrote by hand. It slides out of a sealed envelope. |
 | **A song** | A record in a painted sleeve. It plays when they pick it up. |
-| **Dinner, on you** | A table for two that they set themselves: tap the candle to light it, tap each glass to pour. |
+| **Dinner, on you** | A table for two that they set themselves: tap the candle to light it, tap each glass to pour. Name the restaurant, or leave it up to them. |
 | **Movie night** | Two tickets. Tear a stub off and it opens a text to you, already typed. |
 | **Flowers** | A bunch of tulips that comes up close and turns slowly. Drag to spin it. |
 
@@ -40,16 +40,20 @@ Everything personal is in **one file**, [`care-package.config.ts`](care-package.
 
 ### With an AI agent (easiest)
 
-Open a terminal in an empty folder and give your agent this:
+Open a terminal in an empty folder and give your agent this. Fill in the first line, or leave it off and it will ask:
 
 ```text
-Clone https://github.com/throughnateseyes/care-package and read AGENTS.md.
-I want to make one for someone. Ask me the questions it lists, fill in
-care-package.config.ts with my answers, run the check, show me screenshots,
-and then help me put it online in a private repo.
+Their name is ___, our song is ___, and I want to take them to ___.
+
+Make me a care package from https://github.com/throughnateseyes/care-package.
+Read its AGENTS.md first and follow it: work in a private copy (never a fork),
+ask me whatever else it lists, fill in care-package.config.ts with my answers,
+run the check, show me screenshots, and then help me put it online privately.
 ```
 
 [`AGENTS.md`](AGENTS.md) tells the agent what to ask you, where each answer goes, how to find a song that will play, how to handle photos of a handwritten letter, how to check its work, and how to deploy. It also tells it not to write your letter for you.
+
+> **Don't fork this.** A fork of a public repository is public, and yours will have your letter in it. Use the green **Use this template** button at the top of this page and choose **Private**, or let your agent do it.
 
 ### By hand, no coding (about 10 minutes)
 
@@ -59,11 +63,11 @@ You need a free [GitHub](https://github.com/signup) account and a free [Vercel](
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fthroughnateseyes%2Fcare-package&project-name=care-package&repository-name=care-package)
 
-Vercel copies the project into your GitHub (keep "private" ticked) and gives it a web address. Open it: you'll see a package for "sam" from "alex".
+Vercel copies the project into your GitHub as a new repository of your own, not a fork (keep "private" ticked), and gives it a web address. Open it: you'll see a package for "sam" from "alex".
 
 **2. Make it yours.** On GitHub, open your copy, click `care-package.config.ts`, then the pencil (✏️). Change `to` and `from` at the top first, then work down the file; every line has a note beside it. Click **Commit changes**. The new version is online in about a minute.
 
-**3. Send it.** Open it on your own phone first, sound on. Then text them the link. The preview in the message is the wrapped box with their name over it.
+**3. Send it.** Open it on your own phone first, sound on. Then text them the link. The preview in the message is the little town, the wrapped box, and their name on the tag.
 
 To rename the link, go to Vercel → your project → Settings → Domains and edit the `.vercel.app` address (say, `for-sam.vercel.app`).
 
@@ -103,7 +107,9 @@ That reads your config and tells you in plain words what's still a sample, what'
 
 **Your own record sleeve.** Put a square picture in `public/` and set `song.cover: "/cover.jpg"`. Left empty, the sleeve is painted for you with the song's title on it.
 
-**Privacy.** The page is hidden from search engines, has no tracking and stores nothing. But your copy of the code holds your letter and maybe your number, so keep that repository private.
+**Privacy.** The page is hidden from search engines, has no tracking and stores nothing. But your copy of the code holds your letter and maybe your number, so keep that repository private, and never make it by forking this one: a fork of a public repository is public for good.
+
+**A long name.** It fits. The tag and the tickets set a long name smaller so it stays on them, and the truck does the same. A nickname reads bigger.
 
 **Phones.** It's built for a phone held upright and checked from 320px wide up. On a laptop the gifts sit in an arc. If their phone is set to reduce motion, the box is already open when they arrive.
 

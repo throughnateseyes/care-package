@@ -569,19 +569,21 @@
     opacity: 0.6;
   }
 }
+/* opened: a small pencilled heart beside it (drawings.ts: heartMark). No
+   disc behind it: a white circle in a corner reads as a notification. */
 .cp-gift-heart {
   position: absolute;
-  right: 6%;
-  top: 4%;
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--cp-paper);
-  color: var(--cp-rose);
-  font-size: 12px;
-  box-shadow: 0 2px 6px rgba(93, 74, 67, 0.16);
+  right: 4%;
+  top: 2%;
+  width: clamp(17px, 19%, 24px);
+  rotate: 9deg;
+}
+/* the dinner cloche has its "for 2" tag in that corner: the other side */
+.cp-gift-btn[data-gift="dinner"] .cp-gift-heart {
+  right: auto;
+  left: 6%;
+  top: 8%;
+  rotate: -9deg;
 }
 
 .cp-replay {
@@ -793,6 +795,15 @@
 }
 
 /* dinner: a drawing with three real buttons laid over it (DinnerScene.tsx) */
+/* where dinner is, if the config names a place: one italic line under the title */
+.cp-place {
+  position: relative;
+  z-index: 5;
+  margin: -6px 0 10px;
+  text-align: center;
+  font-size: 18px;
+  color: #6f5e57;
+}
 .cp-dinner-frame {
   margin: -4px -6px 0;
 }
@@ -1666,14 +1677,23 @@ div.cp-env-page,
 }
 /* The title's size is a variable because the face sizes itself from it. */
 .cp-header {
-  --cp-title-size: clamp(33px, min(11.5vw, 8vh), 56px);
+  --cp-title-base: clamp(33px, min(11.5vw, 8vh), 56px);
   --cp-sub-size: min(17px, 3.8vh);
+  /* A LONG NAME SHRINKS TO FIT. --cp-chars is the longer of the title and
+     the sign-off, counted in CarePackage.tsx; a letter of this face is about
+     half its size wide; --cp-fit-pad is the plate's own padding plus a margin
+     either side of it. "for sam" never reaches this; "for anastasia-marie"
+     on a phone does, and stays inside the screen. */
+  --cp-fit-pad: 72px;
+  --cp-title-size: min(var(--cp-title-base), calc((100vw - var(--cp-fit-pad)) / (var(--cp-chars, 8) * 0.5)));
 }
 .cp-header[data-title="ribbon"] {
-  --cp-title-size: clamp(28px, min(9.4vw, 7vh), 46px);
+  --cp-title-base: clamp(28px, min(9.4vw, 7vh), 46px);
+  --cp-fit-pad: 152px;
 }
 .cp-header:is([data-title="tag"], [data-title="cloud"]) {
-  --cp-title-size: clamp(28px, min(9.6vw, 7vh), 46px);
+  --cp-title-base: clamp(28px, min(9.6vw, 7vh), 46px);
+  --cp-fit-pad: 96px;
 }
 .cp-header .cp-title-word {
   font-size: var(--cp-title-size);

@@ -31,6 +31,9 @@ if (config.to === "sam") warnings.push('`to` is still "sam". Set it to their nam
 if (config.from === "alex") warnings.push('`from` is still "alex". Set it to yours.');
 if (config.truck.side.length > 16) warnings.push(`The truck says "${config.truck.side}" (${config.truck.side.length} letters). It shrinks to fit, but past about 16 it gets small.`);
 
+if (config.box.title.length > 20) notes.push(`The title is "${config.box.title}" (${config.box.title.length} letters). It shrinks to fit a phone; shorter reads bigger.`);
+for (const seat of config.movie.seats) if (seat.length > 22) notes.push(`The ticket seat "${seat}" is long. It is set smaller so it fits; a nickname would read better.`);
+
 // background
 if (!["sky", "meadow", "dusk", "seaside"].includes(config.scene)) problems.push(`scene is "${config.scene}". It must be one of "sky", "meadow", "dusk", "seaside".`);
 
