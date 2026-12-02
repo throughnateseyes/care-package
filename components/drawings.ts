@@ -571,6 +571,15 @@ export function petal(seed: number): Draw {
   };
 }
 
+/** A small heart, pencilled and filled in: the mark left on a gift once it
+ *  has been opened. Drawn, like everything else, so it is not a badge. */
+export const HEART_VB: VB = [-10, -10, 20, 20];
+export const heartMark: Draw = (pen) => {
+  const shape: P[] = [[0, 7.4], [-4.4, 3.6], [-7.6, -0.6], [-7.2, -4.8], [-4, -6.8], [-1.2, -5.4], [0, -3], [1.4, -5.6], [4.2, -6.8], [7.2, -4.6], [7.6, -0.4], [4.4, 3.8]];
+  pen.wash(shape, INK.rose, { a: 0.8, miss: 0.35 });
+  pen.line(shape, { closed: true, w: 0.9, a: 0.7, wobble: 0.25 });
+};
+
 /** A cloud: a pencilled edge, paper inside, a little blue under it. */
 export const CLOUD_VB: VB = [0, 0, 200, 76];
 export const cloud: Draw = (pen) => {

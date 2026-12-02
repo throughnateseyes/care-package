@@ -6,7 +6,7 @@ import { config, type GiftId } from "@/care-package.config";
 import { Bloom, DriftingPetals, Sprig } from "./Breath";
 import { Backdrop, BoxBody, BoxLid, Clouds, DinnerGift, EnvelopeGift, FlowersGift, MusicGift, Shadow, TicketsGift, TitlePlate, Truck, useScene } from "./art";
 import Drawing from "./Drawing";
-import { TITLE_STYLES, road, type Scene, type TitleStyle } from "./drawings";
+import { HEART_VB, TITLE_STYLES, heartMark, road, type Scene, type TitleStyle } from "./drawings";
 import { Card, DinnerCard, LetterCard, MovieCard, MusicCard } from "./cards";
 import FlowerMoment from "./FlowerMoment";
 import World, { Bird, ShootingStar } from "./World";
@@ -172,7 +172,7 @@ export default function CarePackage() {
   // early tap landed in it, did nothing, and left the intro stuck. And a tap
   // that reaches the page instead cannot start the sound on an iPhone at all.
   // So "tap anywhere" appears, and taps count, once the player has settled —
-  // or after 5s regardless, so a blocked YouTube never strands them (the
+  // or after 4s regardless, so a blocked YouTube never strands them (the
   // package still opens, just without the music).
   const [settled, setSettled] = useState(false);
   const [waited, setWaited] = useState(false);
@@ -182,7 +182,7 @@ export default function CarePackage() {
     return () => window.clearTimeout(id);
   }, [jb.ready]);
   useEffect(() => {
-    const id = window.setTimeout(() => setWaited(true), 5000);
+    const id = window.setTimeout(() => setWaited(true), 4000);
     return () => window.clearTimeout(id);
   }, []);
   const tapReady = settled || waited;
@@ -526,7 +526,7 @@ function Title({
       </AnimatePresence>
 
       {header && (
-        <header className="cp-header" data-title={kind}>
+        <header className="cp-header" data-title={kind} style={{ "--cp-chars": Math.max(config.box.title.length, config.ending.sign.length, 6) } as React.CSSProperties}>
           <div className="cp-title-box">
             <div
               ref={face}
@@ -1029,7 +1029,7 @@ function Gift({
             transition={{ type: "spring", stiffness: 500, damping: 14 }}
             aria-hidden
           >
-            ♥
+            <Drawing draw={heartMark} vb={HEART_VB} seed={61 + i} />
           </motion.span>
         )}
       </Tag>

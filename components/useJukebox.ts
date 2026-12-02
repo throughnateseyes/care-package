@@ -65,6 +65,10 @@ function loadYT(): Promise<YTNamespace> {
       prev?.();
       resolve(w.YT as YTNamespace);
     };
+    // app/page.tsx already asks for this script in the HTML, so on a slow
+    // phone it downloads beside the page's own code instead of after it.
+    // Only add it here if that tag is not there (the lab, a custom page).
+    if (document.querySelector('script[src*="youtube.com/iframe_api"]')) return;
     const s = document.createElement("script");
     s.src = "https://www.youtube.com/iframe_api";
     s.async = true;

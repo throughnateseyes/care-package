@@ -11,6 +11,13 @@ const serif = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], disp
 export default function Page() {
   return (
     <div className={serif.variable}>
+      {/* The music comes from YouTube, and "tap anywhere" waits for its
+          player. Opening the connections and fetching the player's script
+          from the HTML, before the page's own code has run, is what gets a
+          slow phone to that tap sooner. React moves these into <head>. */}
+      <link rel="preconnect" href="https://www.youtube.com" />
+      <link rel="preconnect" href="https://i.ytimg.com" />
+      <script async src="https://www.youtube.com/iframe_api" />
       <CarePackage />
     </div>
   );
