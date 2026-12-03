@@ -48,27 +48,45 @@ const OPEN_SHIFT = 0.3;
 
 type Layout = { slots: Record<GiftId, Slot>; boxY: number; roadY: number; boxS: number; giftS: number; truckW: number };
 
-function layoutFor(W: number, H: number, wide: boolean): Layout {
-  if (wide)
+/** How far under the title a gift keeps: it floats up 9px and its drawing
+ *  pokes a little past its square, and then there is some air. */
+const UNDER_TITLE = 18;
+
+/**
+ * `titleEnd` is where the title's tag really ends, in px from the top of the
+ * stage, MEASURED once it is on screen (Title, below). It used to be guessed
+ * from the screen's height, and the guess went stale the day the tag grew: on
+ * every phone the top two gifts floated up behind it, worst in an in-app
+ * browser, where the screen is shorter. Before the tag exists (the intro, the
+ * delivery) the guess stands in; nothing is placed from it by then.
+ */
+function layoutFor(W: number, H: number, wide: boolean, titleEnd: number | null): Layout {
+  if (wide) {
+    const g = Math.min(H * 0.21, W * 0.14, 160);
+    // the three gifts in the middle of the arc pass under the title: on a
+    // short window (a phone on its side) they start below it
+    const top = titleEnd === null ? 0 : (titleEnd + UNDER_TITLE + g / 2) / H;
+    const mid = Math.max(0.39, top);
     return {
       slots: {
         music: { x: 0.16, y: 0.62 },
-        dinner: { x: 0.31, y: 0.43 },
-        letter: { x: 0.5, y: 0.39 },
-        movie: { x: 0.69, y: 0.43 },
+        dinner: { x: 0.31, y: mid + 0.04 },
+        letter: { x: 0.5, y: mid },
+        movie: { x: 0.69, y: mid + 0.04 },
         flowers: { x: 0.84, y: 0.62 },
       },
       boxY: 0.76,
       roadY: 0.55,
       boxS: Math.min(H * 0.27, W * 0.2, 200),
-      giftS: Math.min(H * 0.21, W * 0.14, 160),
+      giftS: g,
       truckW: Math.min(W * 0.4, H * 0.6, 380),
     };
-  // On a short phone the title's tag reaches further down the screen, so the
-  // rows of gifts start below it and close up a little, never under it.
+  }
+  // The rows of gifts start below the title's tag and close up a little on a
+  // short phone, never under it.
   const g = Math.min(W * 0.3, H * 0.15, 140);
-  const tag = Math.max(28, H * 0.054) + 112;
-  const y1 = Math.max(0.262, (tag + g / 2 + 4) / H);
+  const tag = titleEnd ?? Math.max(28, H * 0.054) + 118;
+  const y1 = Math.max(0.262, (tag + UNDER_TITLE + g / 2) / H);
   const y2 = Math.max(0.45, y1 + (g * 0.98) / H);
   const y3 = Math.max(0.575, y2 + (g * 0.72) / H);
   return {
@@ -131,7 +149,8 @@ const buzz = (ms = 10) => {
 export default function CarePackage() {
   const stage = useStage();
   const { w: W, h: H } = stage;
-  const L = layoutFor(W, H, stage.wide);
+  const [titleEnd, setTitleEnd] = useState<number | null>(null);
+  const L = layoutFor(W, H, stage.wide, titleEnd);
   const [phase, setPhase] = useState<Phase>("intro");
   const [instant, setInstant] = useState(false);
   const [run, setRun] = useState(0);
@@ -299,7 +318,7 @@ export default function CarePackage() {
       <DriftingPetals />
 
       <div className="cp-stage" ref={stage.ref}>
-        <Title phase={phase} ready={tapReady} onBegin={begin} scene={scene} ended={ended} still={reduced.current} onTurned={bloomAt} />
+        <Title phase={phase} ready={tapReady} onBegin={begin} scene={scene} ended={ended} still={reduced.current} onTurned={bloomAt} onPlaced={setTitleEnd} />
 
         <Delivery
           key={run}
@@ -446,6 +465,7 @@ function Title({
   ended,
   still,
   onTurned,
+  onPlaced,
 }: {
   phase: Phase;
   ready: boolean;
@@ -454,6 +474,8 @@ function Title({
   ended: boolean;
   still: boolean;
   onTurned: (x: number, y: number) => void;
+  /** where the title's plate ends, in px from the top of the stage */
+  onPlaced: (bottom: number) => void;
 }) {
   // ?title=tag on the address tries a treatment without editing the config
   const [kind, setKind] = useState<TitleStyle>(config.titleStyle);
@@ -504,6 +526,31 @@ function Title({
 
   const intro = phase === "intro";
   const header = phase === "arrived" || phase === "opening" || phase === "open";
+
+  // TELL THE PAGE WHERE THE TITLE ENDS, so the gifts can start below it
+  // (layoutFor). Read from the layout boxes, not getBoundingClientRect: the
+  // tag sways and turns over, and neither should move a gift. Read again
+  // whenever the tag or the window changes size.
+  const head = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = face.current;
+    const top = head.current;
+    if (!header || !el || !top) return;
+    const read = () => {
+      let y = el.offsetHeight;
+      for (let n: HTMLElement | null = el; n && n !== top.offsetParent; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
+      onPlaced(Math.round(y));
+    };
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    window.addEventListener("resize", read);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", read);
+    };
+  }, [header, kind, onPlaced]);
+
   const back = side === "back";
   const canTurn = ended && phase === "open";
   const line = back ? config.ending.line : config.box.afterOpen;
@@ -526,7 +573,7 @@ function Title({
       </AnimatePresence>
 
       {header && (
-        <header className="cp-header" data-title={kind} style={{ "--cp-chars": Math.max(config.box.title.length, config.ending.sign.length, 6) } as React.CSSProperties}>
+        <header ref={head} className="cp-header" data-title={kind} style={{ "--cp-chars": Math.max(config.box.title.length, config.ending.sign.length, 6) } as React.CSSProperties}>
           <div className="cp-title-box">
             <div
               ref={face}
